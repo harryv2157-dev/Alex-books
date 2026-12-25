@@ -6,7 +6,7 @@ import { APP_NAME } from "@/lib/brand";
 export const metadata: Metadata = {
   title: APP_NAME,
   description: "A reading journal you talk to.",
-  appleWebApp: { capable: true, title: "Library", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {

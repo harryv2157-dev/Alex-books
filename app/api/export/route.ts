@@ -26,7 +26,7 @@ export async function GET() {
   return new Response(JSON.stringify(body, null, 2), {
     headers: {
       "Content-Type": "application/json",
-      "Content-Disposition": 'attachment; filename="my-library.json"',
+      "Content-Disposition": 'attachment; filename="bookself.json"',
       "Cache-Control": "no-store",
     },
   });

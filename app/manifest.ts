@@ -1,10 +1,11 @@
 import type { MetadataRoute } from "next";
+import { APP_NAME } from "@/lib/brand";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Your Library",
-    short_name: "Library",
-    description: "A cosy place to track what you're reading.",
+    name: APP_NAME,
+    short_name: APP_NAME,
+    description: "A reading journal you talk to.",
     start_url: "/",
     display: "standalone",
     background_color: "#1f1712",

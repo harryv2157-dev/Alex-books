@@ -42,7 +42,7 @@ export default function Account() {
   };
   const exportAll = () =>
     work("export", async () => {
-      const file = new File(Paths.cache, "my-library.json");
+      const file = new File(Paths.cache, "bookself.json");
       if (file.exists) file.delete();
       await File.downloadFileAsync(`${SERVER}/api/export`, file, { headers: authHeaders() });
       await Sharing.shareAsync(file.uri, { mimeType: "application/json", dialogTitle: "Save your library" });

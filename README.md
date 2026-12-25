@@ -1,4 +1,4 @@
-# Your Library
+# Bookself
 
 A cosy reading tracker: a virtual bookshelf, page-by-page progress, voice or typed notes after each
 reading session, and an end-of-book rating, review and AI-written look back at your thoughts.

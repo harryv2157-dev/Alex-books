@@ -28,7 +28,7 @@ export const isKnownCoverUrl = (url: string) => /^https:\/\/covers\.openlibrary\
 
 export function sourceHeaders(): HeadersInit {
   const who = [process.env.NEXTAUTH_URL, process.env.BOOK_API_CONTACT].filter(Boolean).join("; ");
-  return { "User-Agent": `YourLibrary/1.0 (${who || "personal reading journal"})` };
+  return { "User-Agent": `Bookself/1.0 (${who || "personal reading journal"})` };
 }
 
 async function search(params: Record<string, string>, limit: number): Promise<SearchResult[]> {

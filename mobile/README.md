@@ -1,4 +1,4 @@
-# Your Library, phone app
+# Bookself, phone app
 
 One Expo app for iPhone and Android. It talks to the website's server (`/api/app/*`), so books, notes and accounts are shared.
 Everything is native except the 3D shelf, which is the website's own shelf shown in a frame.
@@ -6,7 +6,7 @@ Everything is native except the 3D shelf, which is the website's own shelf shown
 ## Before the first build
 
 1. `npm install`, then `npx eas-cli login` and `npx eas-cli init`.
-2. Settle the app's id in `app.config.ts` (`com.vassiliou.library`). It can't change after the first upload.
+2. Settle the app's id in `app.config.ts` (`com.vassiliou.bookself`). It can't change after the first upload.
 3. **Google**: in the same Google Cloud project as the website, create an Android client (package name plus the SHA-1 from
    `npx eas-cli credentials`) and an iOS client (bundle id). Then set, for each EAS environment:
    - `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`: the website's client id, the same value as the server's `GOOGLE_CLIENT_ID`

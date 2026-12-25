@@ -1,15 +1,16 @@
 # Store listing, draft
 
-The name is a placeholder until it's chosen. Check it isn't taken in both stores first.
+Name check, 25 December 2026: no app called Bookself found in the UK or US App Store or on Google Play. Two older Google Play apps used
+it and are gone, and an unrelated French service runs at bookself.app. Search the trademark registers before launch.
 
-**Name**: Your Library
+**Name**: Bookself
 **Subtitle** (30 characters at most): A reading journal you talk to
 **Category**: Books. Second choice: Lifestyle.
 **Keywords**: reading tracker,book journal,bookshelf,reading log,book notes,voice notes,goodreads import,kindle
 
 **Description**
 
-Close the book, tap the mic and say what you thought. Your Library writes it down, keeps your page, and puts the book on a 3D
+Close the book, tap the mic and say what you thought. Bookself writes it down, keeps your page, and puts the book on a 3D
 shelf you can spin and open.
 
 - Log a session in seconds: page, reading time and thoughts, spoken or typed.
@@ -41,7 +42,7 @@ Everything is linked to the reader's account and used only to run the app. Nothi
 
 ## Still needed
 
-- Final name, icon to match, and screenshots from a real phone (iPhone 6.9 inch and an Android phone).
+- Trademark check, and screenshots from a real phone (iPhone 6.9 inch and an Android phone).
 - `SUPPORT_EMAIL` set on the server, so the privacy page has a contact address.
 - Open Library asks that its live search isn't used for high-traffic commercial apps. Fine for a small launch; agree terms
   with them or change `lib/bookSearch.ts` to a paid source before growing.

@@ -1,16 +1,16 @@
 import type { ExpoConfig } from "expo/config";
 
 // Ids can't change once the app is in the stores, so settle APP_ID before the first upload.
-const APP_ID = "com.vassiliou.library";
+const APP_ID = "com.vassiliou.bookself";
 const iosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
 
 const microphone = "Speak your thoughts and they're typed into your reading journal.";
 const camera = "Take photos of your book covers and scan their barcodes.";
 
 const config: ExpoConfig = {
-  name: "Your Library",
-  slug: "your-library",
-  scheme: "yourlibrary",
+  name: "Bookself",
+  slug: "bookself",
+  scheme: "bookself",
   version: "1.0.0",
   orientation: "portrait",
   icon: "./assets/icon.png",

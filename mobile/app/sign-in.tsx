@@ -2,6 +2,7 @@ import * as AppleAuthentication from "expo-apple-authentication";
 import { useEffect, useState } from "react";
 import { Linking, Platform, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { APP_NAME } from "../../lib/brand";
 import { SERVER, message, tradeForToken } from "../src/api";
 import { googleAvailable, googleIdToken } from "../src/google";
 import { useSession } from "../src/session";
@@ -54,7 +55,7 @@ export default function SignIn() {
     <SafeAreaView style={{ flex: 1, backgroundColor: color.bg, padding: 24, justifyContent: "center" }}>
       <View style={{ gap: 16, width: "100%", maxWidth: 420, alignSelf: "center" }}>
         <T kind="title" style={{ fontSize: 40, lineHeight: 46 }}>
-          Your Library
+          {APP_NAME}
         </T>
         <T kind="muted" style={{ marginBottom: 16 }}>
           The reading journal you talk to. Say what you thought, watch your shelf fill up, and find out what kind of reader you are.
