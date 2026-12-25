@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { markLoveNoteSeen } from "@/app/actions";
+import { APP_NAME } from "@/lib/brand";
 
 export type Platform = "ios" | "android" | "installed" | "other";
 
@@ -45,16 +46,18 @@ export function NoteMessage({ message }: { message: string }) {
   );
 }
 
-// The note card exactly as Alex sees it. Used for the real pop-up and for Harry's preview.
+// The note card exactly as its reader sees it. Used for the real pop-up and for the editor's preview.
 export function LoveNoteCard({
   message,
   showInstall,
   platform,
+  button = "Acknowledge",
   onAcknowledge,
 }: {
   message: string;
   showInstall: boolean;
   platform: Platform;
+  button?: string;
   onAcknowledge: () => void;
 }) {
   return (
@@ -77,14 +80,14 @@ export function LoveNoteCard({
               <li>Tap the <strong>⋮</strong> menu (three dots, top right).</li>
               <li>Tap <strong>Add to Home screen</strong> (it may say <strong>Install app</strong>).</li>
               <li>Tap <strong>Install</strong> (or <strong>Add</strong>), then confirm.</li>
-              <li>Open it from the new <strong>Library</strong> icon and it fills the whole screen with no browser bar.</li>
+              <li>Open it from the new <strong>{APP_NAME}</strong> icon and it fills the whole screen with no browser bar.</li>
             </ol>
           )}
         </div>
       ) : null}
 
       <button className="btn btn-primary" onClick={onAcknowledge}>
-        Acknowledge
+        {button}
       </button>
     </div>
   );

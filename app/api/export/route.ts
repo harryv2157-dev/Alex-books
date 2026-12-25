@@ -21,8 +21,12 @@ export async function GET() {
   const [profile] = await query(`SELECT profile, created_at FROM reader_profiles WHERE user_id = $1`, [reader.id]);
   const steps = await query(`SELECT thread, step, done_at FROM thread_steps_done WHERE user_id = $1 ORDER BY done_at`, [reader.id]);
   const years = await query(`SELECT year, story, highlights FROM year_reviews WHERE user_id = $1 ORDER BY year`, [reader.id]);
+  const [shelf] = await query(
+    `SELECT shelf_style AS style, encode(frame_data, 'base64') AS frame_photo_base64, frame_type AS frame_photo_type FROM users WHERE id = $1`,
+    [reader.id],
+  );
   const skills = await listSkills(reader.id);
-  const body = { name: reader.name, email: reader.email, exported_at: new Date(), books, reader_profile: profile ?? null, steps_done: steps, years, skills };
+  const body = { name: reader.name, email: reader.email, exported_at: new Date(), books, reader_profile: profile ?? null, steps_done: steps, years, skills, shelf };
   return new Response(JSON.stringify(body, null, 2), {
     headers: {
       "Content-Type": "application/json",

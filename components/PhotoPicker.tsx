@@ -3,7 +3,8 @@
 import { useRef, useState } from "react";
 import { fileToCoverDataUrl } from "@/lib/image";
 
-export default function PhotoPicker({ label, onPicked }: { label: string; onPicked: (dataUrl: string) => void }) {
+// Opens the camera, or the photo library when `camera` is false.
+export default function PhotoPicker({ label, onPicked, camera = true }: { label: string; onPicked: (dataUrl: string) => void; camera?: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   return (
@@ -12,7 +13,7 @@ export default function PhotoPicker({ label, onPicked }: { label: string; onPick
         ref={input}
         type="file"
         accept="image/*"
-        capture="environment"
+        capture={camera ? "environment" : undefined}
         hidden
         onChange={async (e) => {
           const file = e.target.files?.[0];

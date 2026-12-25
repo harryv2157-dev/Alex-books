@@ -129,6 +129,13 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS apple_client_id TEXT; -- which app th
 ALTER TABLE users ADD COLUMN IF NOT EXISTS apple_sub TEXT;
 CREATE UNIQUE INDEX IF NOT EXISTS users_apple_sub ON users(apple_sub);
 
+-- How they've dressed their shelf, which unlocked things they've already looked at, and the photo in their frame.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS shelf_style JSONB;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS shelf_seen TEXT[] NOT NULL DEFAULT '{}';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS frame_data BYTEA;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS frame_type TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS frame_at TIMESTAMPTZ;
+
 CREATE TABLE IF NOT EXISTS ai_usage (
   user_id  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   day      DATE NOT NULL DEFAULT CURRENT_DATE,

@@ -48,17 +48,14 @@ export default function HeaderMenu({
               <small>{email}</small>
             </span>
           </div>
-          <Link role="menuitem" className="menu-item" href="/books" onClick={() => setOpen(false)}>
-            All my books
-          </Link>
-          <Link role="menuitem" className="menu-item" href="/you" onClick={() => setOpen(false)}>
-            You as a reader
-          </Link>
-          <Link role="menuitem" className="menu-item" href="/stats" onClick={() => setOpen(false)}>
-            Reading stats
-          </Link>
           <Link role="menuitem" className="menu-item" href="/next" onClick={() => setOpen(false)}>
             What to read next
+          </Link>
+          <Link role="menuitem" className="menu-item" href="/year" onClick={() => setOpen(false)}>
+            Your year in books
+          </Link>
+          <Link role="menuitem" className="menu-item" href="/import" onClick={() => setOpen(false)}>
+            Import books
           </Link>
           {canEditNote ? (
             <Link role="menuitem" className="menu-item" href="/note" onClick={() => setOpen(false)}>

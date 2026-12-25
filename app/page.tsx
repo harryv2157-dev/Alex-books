@@ -8,6 +8,8 @@ import SignInButton from "@/components/SignInButton";
 import Link from "next/link";
 import HomeNotes from "@/components/HomeNotes";
 import { unreadAnnouncement } from "@/lib/announcements";
+import CarryOn from "@/components/CarryOn";
+import { getShelf } from "@/lib/shelf";
 import { getLoveNote, isNoteRecipient } from "@/lib/loveNote";
 
 export const dynamic = "force-dynamic";
@@ -68,7 +70,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
           </div>
         ) : (
           <>
-            <Bookshelf books={books} owner={firstName ?? null} />
+            <CarryOn books={books} />
+            <Bookshelf books={books} owner={firstName ?? null} shelf={await getShelf(reader)} letter={loveNote?.message ?? null} />
             {owned.length > books.length ? (
               <Link href="/books" className="shelf-more">
                 See all {owned.length} books

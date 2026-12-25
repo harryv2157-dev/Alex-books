@@ -1,13 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Book } from "@/lib/books";
 import { saveSpineColor } from "@/app/actions";
 import { spineColorFrom } from "@/lib/image";
 import Stars from "./Stars";
 import dynamic from "next/dynamic";
-import { webglAvailable, type Book3DInput } from "@/lib/book3d";
+import { bookSize, webglAvailable, type Book3DInput } from "@/lib/book3d";
+import type { Shelf } from "@/lib/shelf";
+import { arrangeBooks, item, type ShelfStyle } from "@/lib/shelfStyle";
+import { LoveNoteCard } from "./LoveNote";
+import ShelfStudio, { type StudioTab } from "./ShelfStudio";
 
 const Shelf3D = dynamic(() => import("./Shelf3D"), { ssr: false });
 const BookViewer3D = dynamic(() => import("./BookViewer3D"), { ssr: false });
@@ -32,7 +36,25 @@ function spineHeight(b: Book) {
   return Math.round(150 + hash(b.id) * 40);
 }
 
-export default function Bookshelf({ books, owner }: { books: Book[]; owner?: string | null }) {
+export default function Bookshelf({
+  books: shelved,
+  owner,
+  shelf,
+  letter,
+}: {
+  books: Book[];
+  owner?: string | null;
+  shelf: Shelf;
+  letter?: string | null;
+}) {
+  // The page refreshes after every save; only redraw when something about the books really changed.
+  const same = JSON.stringify(shelved);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const books = useMemo(() => shelved, [same]);
+  const [style, setStyle] = useState<ShelfStyle>(shelf.style);
+  const [photo, setPhoto] = useState(shelf.photo);
+  const [studio, setStudio] = useState<StudioTab | null>(null);
+  const [reading, setReading] = useState(false); // the letter on the shelf
   const [colors, setColors] = useState<Record<number, string>>({});
   const [open, setOpen] = useState<Book | null>(null);
   const [rows, setRows] = useState<Book[][]>([books]);
@@ -91,13 +113,49 @@ export default function Bookshelf({ books, owner }: { books: Book[]; owner?: str
 
   const colorFor = (b: Book) => b.spine_color ?? colors[b.id] ?? FALLBACK_COLORS[b.id % FALLBACK_COLORS.length];
 
+  const inputs = useMemo(
+    () =>
+      arrangeBooks<Book3DInput>(
+        books.map((b) => ({ ...b, color: colorFor(b) })),
+        style.arrange,
+        (b) => bookSize(b).h,
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [books, colors, style.arrange],
+  );
+  const current = useMemo(() => books.filter((b) => b.status === "reading").map((b) => b.id), [books]);
+  const onTap = useCallback(
+    (what: "letter" | "frame") => (what === "frame" ? setStudio("ornament") : letter ? setReading(true) : undefined),
+    [letter],
+  );
+
   if (mode !== "2d") {
-    const inputs: Book3DInput[] = books.map((b) => ({ ...b, color: colorFor(b) }));
     return (
-      <>
-        {mode === "3d" ? <Shelf3D books={inputs} onOpen={(b) => setOpen(books.find((x) => x.id === b.id) ?? null)} /> : <div className="shelf3d-loading" />}
+      <div className="shelf-room">
+        {mode === "3d" ? (
+          <Shelf3D books={inputs} reading={current} style={style} photo={photo} paused={Boolean(open) || reading} onOpen={(b) => setOpen(books.find((x) => x.id === b.id) ?? null)} onTap={onTap} />
+        ) : (
+          <div className="shelf3d-loading" />
+        )}
+        {mode === "3d" && !studio ? (
+          <button className="decorate" onClick={() => setStudio(item(shelf.fresh[0] ?? "")?.kind ?? "wall")}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M18.4 2.6 14 7l-1.6-1.6a2 2 0 0 0-2.8 0L8 7l9 9 1.6-1.6a2 2 0 0 0 0-2.8L17 10l4.4-4.4a2.1 2.1 0 0 0-3-3zM9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7M14.5 17.5 4.5 15" />
+            </svg>
+            Decorate
+            {shelf.fresh.length ? <span className="decorate-new">{shelf.fresh.length} new</span> : null}
+          </button>
+        ) : null}
+        {studio ? (
+          <ShelfStudio shelf={shelf} style={style} photo={photo} start={studio} onStyle={setStyle} onPhoto={setPhoto} onClose={() => setStudio(null)} />
+        ) : null}
+        {reading && letter ? (
+          <div className="overlay" onClick={() => setReading(false)}>
+            <LoveNoteCard message={letter} showInstall={false} platform="other" button="Close" onAcknowledge={() => setReading(false)} />
+          </div>
+        ) : null}
         {open ? <OpenBook3D book={{ ...open, color: colorFor(open) }} owner={owner ?? null} onClose={() => setOpen(null)} /> : null}
-      </>
+      </div>
     );
   }
 

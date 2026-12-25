@@ -2,6 +2,7 @@ import { requireReader } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { journalFor } from "@/lib/journal";
 import type { ReaderProfile } from "@/app/ai-actions";
+import Link from "next/link";
 import AskJournal from "@/components/AskJournal";
 import Header from "@/components/Header";
 import ReaderPortrait from "@/components/ReaderPortrait";
@@ -31,6 +32,16 @@ export default async function YouPage() {
           done={done}
         />
         {journal.voiced > 0 ? <AskJournal /> : null}
+        <div className="link-cards">
+          <Link href="/next" className="link-card">
+            <span className="link-card-title">What to read next</span>
+            <span className="muted small">Picks based on what you loved</span>
+          </Link>
+          <Link href="/practice" className="link-card">
+            <span className="link-card-title">Practice</span>
+            <span className="muted small">Try out the skills your books taught you</span>
+          </Link>
+        </div>
       </main>
     </>
   );

@@ -12,6 +12,8 @@ import { askText, type ClaudeResult } from "@/lib/claude";
 import { canStartBuddyReads } from "@/lib/buddy";
 import { randomBytes } from "crypto";
 import { isNoteEditor, isNoteRecipient } from "@/lib/loveNote";
+import { isSpecialReader, savedStyle, shelfProgress } from "@/lib/shelf";
+import { cleanStyle, item, type ShelfStyle } from "@/lib/shelfStyle";
 
 function parseDataUrl(dataUrl: string | null | undefined): { type: string; data: Buffer } | null {
   if (!dataUrl) return null;
@@ -325,6 +327,40 @@ export async function markAnnouncementRead(key: string) {
   const reader = await requireReader();
   await query(`INSERT INTO announcement_reads (user_id, key) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [reader.id, key]);
   revalidatePath("/note");
+}
+
+// ---------- Dressing the shelf ----------
+
+export async function saveShelfStyle(style: ShelfStyle): Promise<ShelfStyle> {
+  const reader = await requireReader();
+  const [progress, kept] = await Promise.all([shelfProgress(reader.id), savedStyle(reader)]);
+  const allowed = cleanStyle(style, isSpecialReader(reader), progress, kept);
+  await query(`UPDATE users SET shelf_style = $2 WHERE id = $1`, [reader.id, JSON.stringify(allowed)]);
+  revalidatePath("/");
+  return allowed;
+}
+
+export async function markShelfItemsSeen(ids: string[]) {
+  const reader = await requireReader();
+  const known = ids.filter((id) => typeof id === "string" && item(id));
+  await query(`UPDATE users SET shelf_seen = (SELECT COALESCE(array_agg(DISTINCT x), '{}') FROM unnest(shelf_seen || $2::text[]) x) WHERE id = $1`, [
+    reader.id,
+    known,
+  ]);
+  revalidatePath("/");
+}
+
+// The photo in their picture frame. Null takes it out.
+export async function setFramePhoto(photo: string | null) {
+  const reader = await requireReader();
+  const parsed = parseDataUrl(photo);
+  if (photo && !parsed) throw new Error("That photo couldn't be read");
+  await query(`UPDATE users SET frame_data = $2, frame_type = $3, frame_at = now() WHERE id = $1`, [
+    reader.id,
+    parsed?.data ?? null,
+    parsed?.type ?? null,
+  ]);
+  revalidatePath("/");
 }
 
 // ---------- Account ----------

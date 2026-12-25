@@ -1,12 +1,13 @@
 "use client";
 
 import type { Book } from "@/lib/books";
+import type { Shelf } from "@/lib/shelf";
 import Bookshelf from "./Bookshelf";
 
 type Host = { ReactNativeWebView?: { postMessage(message: string): void } };
 
 // Tapping through to a book opens the phone app's own screen instead of the web page.
-export default function EmbeddedShelf({ books, owner }: { books: Book[]; owner: string | null }) {
+export default function EmbeddedShelf(props: { books: Book[]; owner: string | null; shelf: Shelf; letter: string | null }) {
   return (
     <div
       className="embed"
@@ -20,7 +21,7 @@ export default function EmbeddedShelf({ books, owner }: { books: Book[]; owner: 
         host.postMessage(JSON.stringify({ open: Number(id) }));
       }}
     >
-      <Bookshelf books={books} owner={owner} />
+      <Bookshelf {...props} />
     </div>
   );
 }

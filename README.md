@@ -17,7 +17,7 @@ Built with Next.js, Postgres and Google sign-in. Each Google account gets its ow
    | `NEXTAUTH_URL` | the domain from step 3, e.g. `https://alex-books-production.up.railway.app` |
    | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | from Google Cloud (below) |
    | `ANTHROPIC_API_KEY` | optional – turns on "Summarise my thoughts" |
-   | `LOVE_NOTE_EMAIL` | optional – the one Google email that sees the private welcome note |
+   | `LOVE_NOTE_EMAIL` | optional – the one Google email that sees the private welcome note, and has every shelf decoration unlocked plus the Madeira collection |
    | `LOVE_NOTE_EDITOR_EMAIL` | optional – the Google email that can edit that note at `/note` |
    | `BUDDY_READS_EMAILS` | optional – emails that can start buddy reads (hidden for everyone else) |
    | `AI_DAILY_LIMIT` | optional – Claude requests per reader per day (default 40) |

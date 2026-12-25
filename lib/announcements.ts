@@ -10,7 +10,7 @@ export const ANNOUNCEMENT = {
     { name: "Where was I?", text: "On any book with notes, get a quick, spoiler-free reminder of where you got to, written from your own notes." },
     { name: "Reading timer", text: "Start the timer when you log a session to see how long you read and your pages per hour." },
     { name: "What to read next", text: "Book picks based on what you loved and wrote about. In the ⚙️ menu." },
-    { name: "Reading stats", text: "Your pages, time, streaks and your year in books, written up. Also in the ⚙️ menu." },
+    { name: "Reading stats", text: "Your pages, time, streaks and your year in books, written up. In the Stats tab." },
     { name: "Can't find a book?", text: "If search doesn't find it, add it yourself with a photo of the cover." },
   ],
 } as const;

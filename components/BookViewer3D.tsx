@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { buildBook, type Book3DInput } from "@/lib/book3d";
+import { reflections } from "@/lib/surfaces";
 
 const OPEN_ANGLE = -3.0;
 
@@ -52,8 +53,11 @@ export default function BookViewer3D({
     el.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.add(new THREE.HemisphereLight("#fff1dc", "#3a2616", 1.3));
-    const key = new THREE.DirectionalLight("#ffe0b0", 2.2);
+    scene.add(new THREE.HemisphereLight("#fff1dc", "#3a2616", 0.7));
+    const shine = reflections(renderer);
+    scene.environment = shine.texture;
+    scene.environmentIntensity = 0.16;
+    const key = new THREE.DirectionalLight("#ffe0b0", 1.45);
     key.position.set(0.6, 1.2, 1.4);
     scene.add(key);
     const rim = new THREE.DirectionalLight("#9fb7ff", 0.8);
@@ -165,6 +169,7 @@ export default function BookViewer3D({
       shadowTex.dispose();
       shadow.geometry.dispose();
       (shadow.material as THREE.Material).dispose();
+      shine.dispose();
       renderer.dispose();
       el2.remove();
     };

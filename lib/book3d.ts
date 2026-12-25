@@ -78,43 +78,97 @@ function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number
   return lines;
 }
 
-function spineTexture(b: Book3DInput, t: number, h: number) {
+// The spine's picture, plus a map saying which parts of it are gold foil.
+function spineTextures(b: Book3DInput, t: number, h: number) {
   const W = 128;
-  const H = Math.round((W * h) / t);
-  const c = document.createElement("canvas");
-  c.width = W;
-  c.height = Math.min(H, 2048);
-  const ctx = c.getContext("2d")!;
+  const H = Math.min(2048, Math.round((W * h) / t));
+  const [ctx, foil] = [0, 1].map(() => {
+    const c = document.createElement("canvas");
+    c.width = W;
+    c.height = H;
+    return c.getContext("2d")!;
+  });
   const g = ctx.createLinearGradient(0, 0, W, 0);
-  g.addColorStop(0, shade(b.color, -0.12));
-  g.addColorStop(0.35, shade(b.color, 0.06));
-  g.addColorStop(1, shade(b.color, -0.14));
+  g.addColorStop(0, shade(b.color, -0.07));
+  g.addColorStop(0.4, shade(b.color, 0.05));
+  g.addColorStop(1, shade(b.color, -0.08));
   ctx.fillStyle = g;
-  ctx.fillRect(0, 0, W, c.height);
-  // gilt bands
-  ctx.fillStyle = "#d9a956";
-  for (const y of [c.height * 0.045, c.height * 0.06, c.height * 0.94, c.height * 0.955]) ctx.fillRect(10, y, W - 20, 4);
+  ctx.fillRect(0, 0, W, H);
+  foil.fillStyle = "rgb(0,165,0)"; // green = roughness, blue = metal
+  foil.fillRect(0, 0, W, H);
+  const gild = (draw: (c: CanvasRenderingContext2D) => void) => {
+    ctx.fillStyle = ctx.strokeStyle = "#e6b963";
+    foil.fillStyle = foil.strokeStyle = "rgb(0,75,225)";
+    draw(ctx);
+    draw(foil);
+  };
+  const band = (y: number, thick: number) => gild((c) => c.fillRect(0, y, W, thick));
+  const diamond = (y: number, r: number) =>
+    gild((c) => {
+      c.beginPath();
+      for (const [dx, dy] of [[0, -r], [r * 0.7, 0], [0, r], [-r * 0.7, 0]]) c.lineTo(W / 2 + dx, y + dy);
+      c.fill();
+    });
+
+  // Four ways of binding a book, so a shelf doesn't look like a set.
+  const design = Math.floor(hash(b.id, 2) * 4);
+  let top = H * 0.09;
+  let foot = H * 0.915;
+  if (design === 0) {
+    for (const y of [0.04, 0.058, 0.935, 0.953]) band(H * y, 4);
+  } else if (design === 1) {
+    // a darker title panel edged in gold
+    ctx.fillStyle = shade(b.color, -0.13);
+    ctx.fillRect(0, H * 0.07, W, H * 0.62);
+    band(H * 0.07, 5);
+    band(H * 0.69, 5);
+    diamond(H * 0.95, 13);
+    top = H * 0.1;
+    foot = H * 0.905;
+  } else if (design === 2) {
+    // raised bands with a small ornament between them
+    for (const y of [0.05, 0.115, 0.86, 0.945]) {
+      const edge = ctx.createLinearGradient(0, H * y - 9, 0, H * y + 9);
+      edge.addColorStop(0, "rgba(255,255,255,0.22)");
+      edge.addColorStop(1, "rgba(0,0,0,0.42)");
+      ctx.fillStyle = edge;
+      ctx.fillRect(0, H * y - 9, W, 18);
+      band(H * y - 12, 2);
+      band(H * y + 10, 2);
+    }
+    diamond(H * 0.0825, 10);
+    diamond(H * 0.9025, 12);
+    top = H * 0.145;
+    foot = H * 0.835;
+  } else {
+    gild((c) => {
+      c.lineWidth = 3;
+      c.strokeRect(13, H * 0.035, W - 26, H * 0.93);
+    });
+    top = H * 0.075;
+    foot = H * 0.925;
+  }
+
   // author at the foot, title running down the rest of the spine
   let authorLen = 0;
   if (b.author) {
     const surname = b.author.split(" ").slice(-1)[0].toUpperCase();
     ctx.save();
-    ctx.font = `500 ${Math.min(30, W * 0.24)}px Inter, system-ui, sans-serif`;
-    authorLen = Math.min(ctx.measureText(surname).width, c.height * 0.3);
-    ctx.translate(W / 2, c.height * 0.915);
+    ctx.font = `500 ${Math.min(28, W * 0.22)}px Inter, system-ui, sans-serif`;
+    authorLen = Math.min(ctx.measureText(surname).width, H * 0.3);
+    ctx.translate(W / 2, foot);
     ctx.rotate(Math.PI / 2);
-    ctx.fillStyle = "rgba(251,243,230,0.8)";
+    ctx.fillStyle = "rgba(251,243,230,0.85)";
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
-    ctx.fillText(surname, 0, 0, c.height * 0.3);
+    ctx.fillText(surname, 0, 0, H * 0.3);
     ctx.restore();
   }
-  const top = c.height * 0.09;
-  const maxLen = c.height * 0.915 - top - (authorLen ? authorLen + c.height * 0.05 : 0);
+  const maxLen = (design === 1 ? H * 0.67 : foot - (authorLen ? authorLen + H * 0.05 : 0)) - top;
   ctx.save();
   ctx.translate(W / 2, top);
   ctx.rotate(Math.PI / 2);
-  ctx.fillStyle = "#fbf3e6";
+  ctx.fillStyle = "#fdf6ea";
   ctx.textBaseline = "middle";
   let size = Math.min(56, W * 0.42);
   ctx.font = `600 ${size}px Fraunces, Georgia, serif`;
@@ -132,13 +186,34 @@ function spineTexture(b: Book3DInput, t: number, h: number) {
     lines.forEach((l, i) => ctx.fillText(l, 0, (i - (lines.length - 1) / 2) * size * 1.05));
   }
   ctx.restore();
-  // reading progress as a gilt line up the side of the spine
+  // how far they've got, as a gilt line up the side of the spine
   const p = progressOf(b);
-  if (p > 0) {
-    ctx.fillStyle = "#e3a857";
-    ctx.fillRect(0, c.height * (1 - p), 7, c.height * p);
+  if (p > 0 && p < 1) gild((c) => c.fillRect(0, H * (1 - p), 7, H * p));
+  const finish = new THREE.CanvasTexture(foil.canvas);
+  finish.anisotropy = 4;
+  return { map: canvasTexture(ctx.canvas), finish };
+}
+
+// A spine that curves outwards like a real binding.
+function spineBulge(t: number) {
+  return Math.min(0.0065, t * 0.17);
+}
+function curvedSpine(t: number, h: number) {
+  const geo = new THREE.PlaneGeometry(t, h, 12, 1);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) pos.setZ(i, spineBulge(t) * (1 - ((2 * pos.getX(i)) / t) ** 2));
+  geo.computeVertexNormals();
+  return geo;
+}
+function spineBacking(t: number, h: number) {
+  const s = new THREE.Shape();
+  for (let i = 0; i <= 12; i++) {
+    const x = (i / 12 - 0.5) * t;
+    s.lineTo(x, -(spineBulge(t) - 0.0002) * (1 - ((2 * x) / t) ** 2));
   }
-  return canvasTexture(c);
+  const geo = new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false });
+  geo.rotateX(-Math.PI / 2);
+  return geo;
 }
 
 function plainCoverTexture(b: Book3DInput, d: number, h: number) {
@@ -307,16 +382,25 @@ export function buildBook(b: Book3DInput, opts: { inside?: boolean; owner?: stri
   const endpaper = track(new THREE.MeshStandardMaterial({ color: "#efe3cc", roughness: 0.9 }));
   const pageSide = track(new THREE.MeshStandardMaterial({ color: "#f3ead8", roughness: 0.95 }));
   const pageEdge = track(new THREE.MeshStandardMaterial({ map: pageEdgeTexture(), color: "#fff6e6", roughness: 0.95 }));
-  const front = track(
-    new THREE.MeshStandardMaterial({
-      map: track(b.has_cover ? photoTexture(`/api/cover/${b.id}`, opts.onTexture) : plainCoverTexture(b, d, h)),
-      roughness: 0.55,
-    }),
-  );
+  const front = track(new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.85 }));
+  if (b.has_cover) {
+    front.color.set(b.color); // cloth until the picture arrives
+    const cover = track(
+      photoTexture(`/api/cover/${b.id}`, () => {
+        front.map = cover;
+        front.color.set("#ffffff");
+        front.needsUpdate = true;
+        opts.onTexture?.();
+      }),
+    );
+  } else front.map = track(plainCoverTexture(b, d, h));
   const back = b.has_back_cover
     ? track(new THREE.MeshStandardMaterial({ map: track(photoTexture(`/api/cover/${b.id}?side=back`, opts.onTexture)), roughness: 0.55 }))
     : cloth;
-  const spine = track(new THREE.MeshStandardMaterial({ map: track(spineTexture(b, t, h)), roughness: 0.6 }));
+  const { map: spineMap, finish } = spineTextures(b, t, h);
+  track(spineMap);
+  track(finish);
+  const spine = track(new THREE.MeshStandardMaterial({ map: spineMap, roughnessMap: finish, metalnessMap: finish, roughness: 1, metalness: 1 }));
 
   const group = new THREE.Group();
   const add = (geo: THREE.BufferGeometry, mats: THREE.Material | THREE.Material[], x: number, y: number, z: number, parent: THREE.Object3D = group) => {
@@ -333,7 +417,9 @@ export function buildBook(b: Book3DInput, opts: { inside?: boolean; owner?: stri
   const inside = opts.inside ? track(new THREE.MeshStandardMaterial({ map: track(insidePageTexture(b, d, h)), roughness: 0.9 })) : pageSide;
   add(new THREE.BoxGeometry(t - COVER * 2, h - 0.008, d - COVER - 0.004), [inside, pageSide, pageEdge, pageEdge, pageSide, pageEdge], 0, h / 2, -0.002 - COVER / 2);
   add(new THREE.BoxGeometry(COVER, h, d), [endpaper, back, cloth, cloth, cloth, cloth], -t / 2 + COVER / 2, h / 2, 0);
-  add(new THREE.BoxGeometry(t, h, COVER), [cloth, cloth, cloth, cloth, spine, cloth], 0, h / 2, d / 2 - COVER / 2);
+  add(new THREE.BoxGeometry(t, h, COVER), cloth, 0, h / 2, d / 2 - COVER / 2);
+  add(spineBacking(t, h), cloth, 0, 0, d / 2);
+  add(curvedSpine(t, h), spine, 0, h / 2, d / 2);
 
   const frontCover = new THREE.Group();
   frontCover.position.set(t / 2 - COVER / 2, h / 2, d / 2);

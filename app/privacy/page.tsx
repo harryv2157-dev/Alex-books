@@ -17,6 +17,7 @@ export default function PrivacyPage() {
       <ul>
         <li>Your name and email, and your profile picture if you use Google, so you can sign in.</li>
         <li>The books you add or import, cover photos, pages and reading times, notes, highlights, ratings and reviews.</li>
+        <li>How you&rsquo;ve decorated your shelf, and the photo in your picture frame if you add one. Only you can see it.</li>
         <li>The skills you practise, how each try felt, and anything you note about it.</li>
         <li>What Claude writes for you, such as recaps and your reader profile, and a daily count of how often you use it.</li>
       </ul>
