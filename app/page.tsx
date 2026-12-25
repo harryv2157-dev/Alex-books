@@ -29,6 +29,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   if (!reader) {
     return (
       <main className="landing">
+        <img src="/shelf/welcome.webp" alt="" className="landing-shelf" />
         <div className="landing-card">
           <h1>{APP_NAME}</h1>
           <p>The reading journal you talk to. Say what you thought, watch your shelf fill up, and find out what kind of reader you are.</p>

@@ -71,12 +71,15 @@ export async function yearStats(userId: number, year: number): Promise<YearStats
   };
 }
 
+type TimedBook = { id: number; title: string; author: string | null; has_cover: boolean; spine_color: string | null; pages: number; minutes: number };
+
 export type ReadingStats = Totals & {
   booksFinished: number;
   booksReading: number;
   streak: { current: number; best: number };
   weeks: { start: string; pages: number }[]; // last 12 weeks, oldest first
-  books: { id: number; title: string; pages: number; minutes: number }[]; // timed books, fastest first
+  lastDays: { day: string; read: boolean }[]; // the last 7 days, today last
+  books: TimedBook[]; // fastest first
 };
 
 const day = (d: Date) => d.toISOString().slice(0, 10);
@@ -110,6 +113,11 @@ export async function readingStats(userId: number): Promise<ReadingStats> {
   const last = days[days.length - 1];
   const current = last === today || last === yesterday ? run : 0;
 
+  const lastDays = Array.from({ length: 7 }, (_, i) => {
+    const d = day(new Date(Date.now() - (6 - i) * 86400000));
+    return { day: d, read: days.includes(d) };
+  });
+
   const weekRows = await query<{ week: Date; pages: number }>(
     `${SESSIONS}
      SELECT date_trunc('week', created_at) AS week, SUM(read)::int AS pages
@@ -126,13 +134,13 @@ export async function readingStats(userId: number): Promise<ReadingStats> {
     return { start: day(start), pages: hit?.pages ?? 0 };
   });
 
-  const books = await query<{ id: number; title: string; pages: number; minutes: number }>(
+  const books = await query<TimedBook>(
     `${SESSIONS}
-     SELECT b.id, b.title, SUM(s.read)::int AS pages, SUM(s.minutes)::int AS minutes
+     SELECT b.id, b.title, b.author, (b.cover_data IS NOT NULL OR b.cover_url IS NOT NULL) AS has_cover, b.spine_color, SUM(s.read)::int AS pages, SUM(s.minutes)::int AS minutes
      FROM s JOIN books b ON b.id = s.book_id WHERE s.minutes > 0
-     GROUP BY b.id, b.title HAVING SUM(s.read) > 0 ORDER BY SUM(s.read)::float / SUM(s.minutes) DESC`,
+     GROUP BY b.id HAVING SUM(s.read) > 0 ORDER BY SUM(s.read)::float / SUM(s.minutes) DESC`,
     [userId],
   );
 
-  return { ...t, booksFinished: counts.finished, booksReading: counts.reading, streak: { current, best }, weeks, books };
+  return { ...t, booksFinished: counts.finished, booksReading: counts.reading, streak: { current, best }, lastDays, weeks, books };
 }

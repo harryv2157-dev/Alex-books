@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Cover from "./Cover";
 import { progressPercent, type Book } from "@/lib/books";
 
 // The book they're in the middle of, one tap away from logging a session.
@@ -8,11 +9,7 @@ export default function CarryOn({ books }: { books: Book[] }) {
   const pct = progressPercent(book);
   return (
     <Link href={`/books/${book.id}`} className="carry-on">
-      {book.has_cover ? (
-        <img src={`/api/cover/${book.id}`} alt="" />
-      ) : (
-        <span className="carry-on-cloth" style={{ background: book.spine_color ?? "#7a2e2e" }} aria-hidden="true" />
-      )}
+      <Cover book={book} />
       <span className="carry-on-text">
         <small>Carry on with</small>
         <strong>{book.title}</strong>

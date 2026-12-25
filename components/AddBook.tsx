@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { addBook } from "@/app/actions";
 import type { SearchResult } from "@/lib/bookSearch";
@@ -46,6 +47,8 @@ export default function AddBook({ initialQuery = "" }: { initialQuery?: string }
       ctrl.abort();
     };
   }, [q]);
+
+  const byHand = (photo: string | null = null) => setDraft({ title: q.trim(), author: "", pages: "", coverUrl: null, photo });
 
   if (draft) {
     const preview = draft.photo ?? draft.coverUrl;
@@ -118,14 +121,22 @@ export default function AddBook({ initialQuery = "" }: { initialQuery?: string }
   }
 
   return (
-    <div className="stack">
-      <input
-        className="search"
-        placeholder="Search by title or author…"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        autoFocus
-      />
+    <div className="stack add-book">
+      <div className="search-box">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.6-3.6" />
+        </svg>
+        <input
+          className="search"
+          type="search"
+          aria-label="Search for a book"
+          placeholder="Search by title or author…"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          autoFocus
+        />
+      </div>
       <BarcodeScanner onFound={setQ} />
       {searching ? <p className="muted small">Searching…</p> : null}
       {searchError ? <p className="error">{searchError}</p> : null}
@@ -165,18 +176,27 @@ export default function AddBook({ initialQuery = "" }: { initialQuery?: string }
           <p className="muted">No problem. Add it yourself: snap a photo of the cover and type the title and page count.</p>
           <button
             className="btn btn-primary"
-            onClick={() => setDraft({ title: q.trim(), author: "", pages: "", coverUrl: null, photo: null })}
+            onClick={() => byHand()}
           >
             Add &ldquo;{q.trim()}&rdquo; myself
           </button>
         </div>
-      ) : (
-        <button
-          className="link-btn"
-          onClick={() => setDraft({ title: q.trim(), author: "", pages: "", coverUrl: null, photo: null })}
-        >
+      ) : results.length ? (
+        <button className="link-btn" onClick={() => byHand()}>
           Can&rsquo;t find your book? Add it yourself
         </button>
+      ) : searching ? null : (
+        <section className="card stack other-ways">
+          <h2>Got the book in your hands?</h2>
+          <p className="muted">Take a photo of the cover and it becomes the book on your shelf.</p>
+          <PhotoPicker label="Photograph the cover" onPicked={byHand} />
+          <button className="link-btn" onClick={() => byHand()}>
+            Type the details in instead
+          </button>
+          <Link href="/import" className="link-btn">
+            Import from Goodreads, StoryGraph or Kindle
+          </Link>
+        </section>
       )}
     </div>
   );

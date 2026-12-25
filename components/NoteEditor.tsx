@@ -6,7 +6,7 @@ import type { LoveNote } from "@/lib/loveNote";
 import { LoveNoteCard, NoteMessage, detectPlatform, type Platform } from "./LoveNote";
 
 const when = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
 function Status({ note }: { note: LoveNote }) {
   return (

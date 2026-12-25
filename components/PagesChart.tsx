@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-const fmt = (iso: string) => new Date(iso + "T00:00:00Z").toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" });
+const fmt = (iso: string) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
 // Pages read per week, last 12 weeks. One series, so no legend: the heading names it.
 export default function PagesChart({ weeks }: { weeks: { start: string; pages: number }[] }) {

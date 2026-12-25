@@ -3,7 +3,7 @@
 import { useTransition } from "react";
 import { deleteSession } from "@/app/actions";
 import type { ReadingSession } from "@/lib/books";
-import { formatMinutes } from "@/lib/format";
+import { formatMinutes, shortDate } from "@/lib/format";
 
 export default function SessionList({ bookId, sessions }: { bookId: number; sessions: ReadingSession[] }) {
   const [pending, start] = useTransition();
@@ -14,14 +14,14 @@ export default function SessionList({ bookId, sessions }: { bookId: number; sess
         <li key={s.id}>
           <div className="journal-meta">
             <strong>Page {s.page}</strong>
-            {s.pages_read > 0 || s.minutes ? (
-              <span className="pace">
-                {s.pages_read > 0 ? `+${s.pages_read}` : ""}
-                {s.minutes ? `${s.pages_read > 0 ? " in " : ""}${formatMinutes(s.minutes)}` : ""}
-              </span>
-            ) : null}
+            <span className="muted small">{shortDate(s.created_at)}</span>
+          </div>
+          {s.note ? <p className="journal-note">{s.note}</p> : null}
+          <div className="journal-foot">
             <span className="muted small">
-              {new Date(s.created_at).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}
+              {[s.pages_read > 0 ? `${s.pages_read} page${s.pages_read === 1 ? "" : "s"}` : null, s.minutes ? formatMinutes(s.minutes) : null]
+                .filter(Boolean)
+                .join(" in ")}
             </span>
             <button
               className="link-btn small"
@@ -33,7 +33,6 @@ export default function SessionList({ bookId, sessions }: { bookId: number; sess
               Delete
             </button>
           </div>
-          {s.note ? <p className="journal-note">{s.note}</p> : null}
         </li>
       ))}
     </ol>

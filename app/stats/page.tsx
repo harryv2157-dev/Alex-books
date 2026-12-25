@@ -2,7 +2,10 @@ import Link from "next/link";
 import { requireReader } from "@/lib/auth";
 import { readingStats } from "@/lib/stats";
 import { formatMinutes } from "@/lib/format";
+import Cover from "@/components/Cover";
 import Header from "@/components/Header";
+import LinkRow from "@/components/LinkRow";
+import Room from "@/components/Room";
 import PagesChart from "@/components/PagesChart";
 
 export const dynamic = "force-dynamic";
@@ -11,13 +14,34 @@ export default async function StatsPage() {
   const reader = await requireReader();
   const s = await readingStats(reader.id);
   const pace = s.minutes > 0 && s.timedPages > 0 ? Math.round((s.timedPages / s.minutes) * 60) : null;
+  const fastest = s.books.length ? s.books[0].pages / s.books[0].minutes : 1;
   const year = new Date().getFullYear();
 
   return (
     <>
       <Header reader={reader} />
+      <Room reader={reader} title="Reading stats" about={`${s.sessions} session${s.sessions === 1 ? "" : "s"} logged`} spot={2} />
       <main className="page narrow">
-        <h1 className="page-title">Reading stats</h1>
+        <section className="card streak">
+          <div>
+            <span className="streak-num">{s.streak.current}</span>
+            <span>
+              day{s.streak.current === 1 ? "" : "s"} in a row
+              <span className="muted small">Your best is {s.streak.best}</span>
+            </span>
+          </div>
+          <ol aria-label="The last seven days">
+            {s.lastDays.map((d) => (
+              <li key={d.day} className={d.read ? "read" : ""}>
+                <i aria-hidden="true">{d.read ? "✓" : ""}</i>
+                <span aria-hidden="true">{new Date(d.day).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" })}</span>
+                <span className="sr-only">
+                  {new Date(d.day).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" })}: {d.read ? "read" : "no reading logged"}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
 
         <section className="tiles">
           <div className="tile">
@@ -25,7 +49,7 @@ export default async function StatsPage() {
             <span className="tile-label">books finished</span>
           </div>
           <div className="tile">
-            <span className="tile-num">{s.pages.toLocaleString()}</span>
+            <span className="tile-num">{s.pages.toLocaleString("en-GB")}</span>
             <span className="tile-label">pages read</span>
           </div>
           <div className="tile">
@@ -35,16 +59,6 @@ export default async function StatsPage() {
           <div className="tile">
             <span className="tile-num">{pace ?? "–"}</span>
             <span className="tile-label">pages an hour</span>
-          </div>
-          <div className="tile">
-            <span className="tile-num">
-              {s.streak.current} day{s.streak.current === 1 ? "" : "s"}
-            </span>
-            <span className="tile-label">streak · best {s.streak.best}</span>
-          </div>
-          <div className="tile">
-            <span className="tile-num">{s.sessions}</span>
-            <span className="tile-label">sessions logged</span>
           </div>
         </section>
 
@@ -59,10 +73,18 @@ export default async function StatsPage() {
             <ol className="pace-list">
               {s.books.map((b) => (
                 <li key={b.id}>
-                  <Link href={`/books/${b.id}`}>{b.title}</Link>
-                  <span>
-                    {Math.round((b.pages / b.minutes) * 60)} pages/hr · {formatMinutes(b.minutes)}
-                  </span>
+                  <Link href={`/books/${b.id}`}>
+                    <Cover book={b} />
+                    <span className="pace-text">
+                      <strong>{b.title}</strong>
+                      <span className="carry-on-bar" aria-hidden="true">
+                        <span style={{ width: `${(b.pages / b.minutes / fastest) * 100}%` }} />
+                      </span>
+                      <span className="muted small">
+                        {Math.round((b.pages / b.minutes) * 60)} pages an hour · {formatMinutes(b.minutes)}
+                      </span>
+                    </span>
+                  </Link>
                 </li>
               ))}
             </ol>
@@ -70,15 +92,9 @@ export default async function StatsPage() {
           </section>
         ) : null}
 
-        <div className="link-cards">
-          <Link href="/year" className="link-card">
-            <span className="link-card-title">Your {year} in books</span>
-            <span className="muted small">Your reading year, written up</span>
-          </Link>
-          <Link href="/next" className="link-card">
-            <span className="link-card-title">What to read next</span>
-            <span className="muted small">Picks based on what you loved</span>
-          </Link>
+        <div className="link-rows">
+          <LinkRow href="/year" title={`Your ${year} in books`} about="Your reading year, written up" art="clock" />
+          <LinkRow href="/next" title="What to read next" about="Picks based on what you loved" art="candle" />
         </div>
       </main>
     </>

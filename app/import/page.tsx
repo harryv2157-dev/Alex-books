@@ -1,5 +1,6 @@
 import { requireReader } from "@/lib/auth";
 import Header from "@/components/Header";
+import Room from "@/components/Room";
 import ImportBooks from "@/components/ImportBooks";
 
 export const dynamic = "force-dynamic";
@@ -10,8 +11,8 @@ export default async function ImportPage() {
   return (
     <>
       <Header reader={reader} />
+      <Room reader={reader} title="Import books" about={"Bring in what you’ve already read"} spot={3} />
       <main className="page narrow">
-        <h1 className="page-title">Import books</h1>
         <ImportBooks />
       </main>
     </>

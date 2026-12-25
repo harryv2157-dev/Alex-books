@@ -66,7 +66,7 @@ export default function LogSession({
   useEffect(() => {
     setTimer(loadTimer(bookId));
     const d = new Date();
-    setToday(`${d.toLocaleDateString(undefined, { weekday: "long" })} ${partOfDay(d)}`);
+    setToday(`${d.toLocaleDateString("en-GB", { weekday: "long" })} ${partOfDay(d)}`);
   }, [bookId]);
 
   useEffect(() => {

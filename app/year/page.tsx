@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { requireReader } from "@/lib/auth";
 import { query } from "@/lib/db";
+import { listBooks } from "@/lib/books";
 import { yearStats } from "@/lib/stats";
 import { formatMinutes } from "@/lib/format";
+import Cover from "@/components/Cover";
 import Header from "@/components/Header";
+import Room from "@/components/Room";
 import YearStory from "@/components/YearStory";
 import type { YearStory as Story } from "@/app/ai-actions";
 
@@ -13,6 +16,8 @@ export default async function YearPage() {
   const reader = await requireReader();
   const year = new Date().getFullYear();
   const s = await yearStats(reader.id, year);
+  const finished = (await listBooks(reader.id)).filter((b) => b.finished_at && new Date(b.finished_at).getFullYear() === year);
+  const favourite = finished.find((b) => b.id === s.favourite?.id);
   const [saved] = await query<{ story: string; highlights: { themes: string[]; highlights: Story["highlights"] }; basis: string }>(
     `SELECT story, highlights, basis FROM year_reviews WHERE user_id = $1 AND year = $2`,
     [reader.id, year],
@@ -23,16 +28,24 @@ export default async function YearPage() {
   return (
     <>
       <Header reader={reader} />
-      <main className="page narrow wrapped">
-        <section className="wrapped-hero">
+      <Room reader={reader}>
+        <div className="wrapped-hero">
           <span className="jl-eyebrow">Your year in books</span>
           <h1>{year}</h1>
           <p>{s.booksFinished === 1 ? "1 book finished" : `${s.booksFinished} books finished`} so far</p>
-        </section>
-
+          {finished.length ? (
+            <div className="fan" aria-hidden="true">
+              {finished.slice(0, 7).map((b) => (
+                <Cover key={b.id} book={b} />
+              ))}
+            </div>
+          ) : null}
+        </div>
+      </Room>
+      <main className="page narrow wrapped">
         <section className="wrapped-grid">
           <div className="wrapped-card">
-            <span className="tile-num">{s.pages.toLocaleString()}</span>
+            <span className="tile-num">{s.pages.toLocaleString("en-GB")}</span>
             <span className="tile-label">pages read</span>
           </div>
           <div className="wrapped-card">
@@ -45,16 +58,19 @@ export default async function YearPage() {
           </div>
           <div className="wrapped-card">
             <span className="tile-num">{s.busiestMonth?.month ?? "–"}</span>
-            <span className="tile-label">{s.busiestMonth ? `busiest month · ${s.busiestMonth.pages} pages` : "busiest month"}</span>
+            <span className="tile-label">{s.busiestMonth ? `busiest month · ${s.busiestMonth.pages.toLocaleString("en-GB")} pages` : "busiest month"}</span>
           </div>
         </section>
 
         {s.favourite ? (
           <Link href={`/books/${s.favourite.id}`} className="wrapped-fav">
+            {favourite ? <Cover book={favourite} /> : null}
+            <span className="wrapped-fav-text">
             <span className="jl-eyebrow">Favourite of the year</span>
             <span className="wrapped-fav-title">{s.favourite.title}</span>
             <span className="stars" aria-label={`${s.favourite.rating} stars`}>
               {"★".repeat(s.favourite.rating)}
+            </span>
             </span>
           </Link>
         ) : null}

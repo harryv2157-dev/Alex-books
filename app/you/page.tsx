@@ -2,9 +2,10 @@ import { requireReader } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { journalFor } from "@/lib/journal";
 import type { ReaderProfile } from "@/app/ai-actions";
-import Link from "next/link";
 import AskJournal from "@/components/AskJournal";
 import Header from "@/components/Header";
+import LinkRow from "@/components/LinkRow";
+import Room from "@/components/Room";
 import ReaderPortrait from "@/components/ReaderPortrait";
 
 export const dynamic = "force-dynamic";
@@ -23,8 +24,8 @@ export default async function YouPage() {
   return (
     <>
       <Header reader={reader} />
+      <Room reader={reader} title="You as a reader" about={"What your books say about you"} spot={3} />
       <main className="page narrow">
-        <h1 className="page-title">You as a reader</h1>
         <ReaderPortrait
           initial={saved?.profile ?? null}
           stale={Boolean(saved && saved.basis !== journal.basis)}
@@ -32,15 +33,10 @@ export default async function YouPage() {
           done={done}
         />
         {journal.voiced > 0 ? <AskJournal /> : null}
-        <div className="link-cards">
-          <Link href="/next" className="link-card">
-            <span className="link-card-title">What to read next</span>
-            <span className="muted small">Picks based on what you loved</span>
-          </Link>
-          <Link href="/practice" className="link-card">
-            <span className="link-card-title">Practice</span>
-            <span className="muted small">Try out the skills your books taught you</span>
-          </Link>
+        <div className="link-rows">
+          <LinkRow href="/next" title="What to read next" about="Picks based on what you loved" art="candle" />
+          <LinkRow href="/practice" title="Practice" about="Try out the skills your books taught you" art="plant" />
+          <LinkRow href="/year" title={`Your ${new Date().getFullYear()} in books`} about="Your reading year, written up" art="clock" />
         </div>
       </main>
     </>

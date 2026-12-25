@@ -3,8 +3,9 @@ import { notFound } from "next/navigation";
 import { requireReader } from "@/lib/auth";
 import { getBook, listHighlights, listSessions } from "@/lib/books";
 import StartReading from "@/components/StartReading";
-import { formatMinutes } from "@/lib/format";
+import { formatMinutes, longDate } from "@/lib/format";
 import Header from "@/components/Header";
+import Room from "@/components/Room";
 import LogSession from "@/components/LogSession";
 import FinishBook from "@/components/FinishBook";
 import Synthesis from "@/components/Synthesis";
@@ -27,35 +28,38 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
   const buddyRead = await buddyReadFor(reader.id, book.id, book.current_page);
   const finished = book.status === "finished";
   const want = book.status === "want";
+  const facts = [
+    book.total_pages ? ["pages", String(book.total_pages)] : null,
+    book.total_minutes > 0 ? ["reading", formatMinutes(book.total_minutes)] : null,
+    book.total_minutes > 0 && book.timed_pages > 0 ? ["pages an hour", String(Math.round((book.timed_pages / book.total_minutes) * 60))] : null,
+  ].filter((f) => f !== null);
 
   return (
     <>
       <Header reader={reader} />
+      <Room reader={reader}>
+        <div className="book-hero">
+          <BookModel book={{ ...book, color: book.spine_color ?? "#5a3a24" }} owner={reader.name?.split(" ")[0] ?? null} />
+        </div>
+      </Room>
       <main className="page narrow">
         <section className="book-head">
-          <BookModel book={{ ...book, color: book.spine_color ?? "#5a3a24" }} owner={reader.name?.split(" ")[0] ?? null} />
-          <div className="stack">
-            <h1 className="book-title">{book.title}</h1>
-            {book.author ? <p className="muted">{book.author}</p> : null}
-            {book.total_minutes > 0 ? (
-              <p className="book-stats">
-                {formatMinutes(book.total_minutes)} of reading
-                {book.timed_pages > 0
-                  ? ` · about ${Math.round((book.timed_pages / book.total_minutes) * 60)} pages an hour`
-                  : ""}
-              </p>
-            ) : null}
-            {book.read_no > 1 ? <p className="muted small">Read number {book.read_no}</p> : null}
-            {finished ? (
-              <>
-                <p className="finished-label">
-                  Finished {book.finished_at ? new Date(book.finished_at).toLocaleDateString() : ""}
-                </p>
-                {book.rating ? <Stars value={book.rating} /> : null}
-              </>
-            ) : null}
-          </div>
+          <h1 className="book-title">{book.title}</h1>
+          {book.author ? <p className="muted">{book.author}</p> : null}
+          {finished && book.rating ? <Stars value={book.rating} /> : null}
+          {finished ? <p className="finished-label">Finished{book.finished_at ? ` ${longDate(book.finished_at)}` : ""}</p> : null}
+          {book.read_no > 1 ? <p className="muted small">Read number {book.read_no}</p> : null}
         </section>
+        {facts.length ? (
+          <dl className="facts">
+            {facts.map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
 
         {want ? (
           <StartReading bookId={book.id} />
