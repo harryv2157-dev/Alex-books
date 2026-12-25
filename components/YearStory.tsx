@@ -2,15 +2,17 @@
 
 import { useState, useTransition } from "react";
 import { writeYearReview, type YearStory as Story } from "@/app/ai-actions";
+import { useAi } from "./AiConsent";
 
 export default function YearStory({ year, initial, stale }: { year: number; initial: Story | null; stale: boolean }) {
   const [story, setStory] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const ai = useAi();
   const write = () =>
     start(async () => {
       setError(null);
-      const res = await writeYearReview(year);
+      const res = await ai(() => writeYearReview(year));
       if (res.ok) setStory(res.value);
       else setError(res.error);
     });

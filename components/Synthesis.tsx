@@ -2,15 +2,17 @@
 
 import { useState, useTransition } from "react";
 import { synthesizeThoughts } from "@/app/actions";
+import { useAi } from "./AiConsent";
 
 export default function Synthesis({ bookId, synthesis }: { bookId: number; synthesis: string | null }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const ai = useAi();
 
   const run = () =>
     start(async () => {
       setError(null);
-      const res = await synthesizeThoughts(bookId);
+      const res = await ai(() => synthesizeThoughts(bookId));
       if (!res.ok) setError(res.error);
     });
 

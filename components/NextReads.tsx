@@ -2,17 +2,20 @@
 
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
+import { addBook } from "@/app/actions";
 import { getRecommendations, type Recommendation } from "@/app/ai-actions";
+import { useAi } from "./AiConsent";
 
 export default function NextReads() {
   const [items, setItems] = useState<Recommendation[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
+  const ai = useAi();
   const load = (refresh: boolean) =>
     start(async () => {
       setError(null);
-      const res = await getRecommendations(refresh);
+      const res = await ai(() => getRecommendations(refresh));
       if (res.ok) setItems(res.value.items);
       else setError(res.error);
     });
@@ -33,9 +36,22 @@ export default function NextReads() {
               {r.pages ? ` · ${r.pages} pages` : ""}
             </span>
             <p className="rec-why">{r.why}</p>
-            <Link className="link-btn" href={`/books/new?q=${encodeURIComponent(`${r.title} ${r.author}`)}`}>
-              Add to my shelf
-            </Link>
+            <div className="row wrap">
+              <button
+                className="btn btn-sm"
+                disabled={pending}
+                onClick={() =>
+                  start(() =>
+                    addBook({ title: r.title, author: r.author, totalPages: r.pages, coverUrl: r.coverUrl, want: true }),
+                  )
+                }
+              >
+                Save for later
+              </button>
+              <Link className="link-btn" href={`/books/new?q=${encodeURIComponent(`${r.title} ${r.author}`)}`}>
+                I&rsquo;m reading it
+              </Link>
+            </div>
           </div>
         </article>
       ))}

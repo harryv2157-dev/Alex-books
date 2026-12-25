@@ -2,13 +2,16 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { revokeApple } from "@/lib/apple";
 import { requireReader } from "@/lib/auth";
+import { isKnownCoverUrl } from "@/lib/bookSearch";
+import { parseGoodreads, parseKindle } from "@/lib/importers";
 import { getBook, listSessions } from "@/lib/books";
 import { query } from "@/lib/db";
-import { askText } from "@/lib/claude";
+import { askText, type ClaudeResult } from "@/lib/claude";
 import { canStartBuddyReads } from "@/lib/buddy";
 import { randomBytes } from "crypto";
-import { DEFAULT_LOVE_NOTE, isNoteEditor, isNoteRecipient } from "@/lib/loveNote";
+import { isNoteEditor, isNoteRecipient } from "@/lib/loveNote";
 
 function parseDataUrl(dataUrl: string | null | undefined): { type: string; data: Buffer } | null {
   if (!dataUrl) return null;
@@ -16,6 +19,10 @@ function parseDataUrl(dataUrl: string | null | undefined): { type: string; data:
   if (!m) return null;
   return { type: m[1], data: Buffer.from(m[2], "base64") };
 }
+
+const MAX_NOTE = 10_000;
+const clean = (text: string, max: number) => text.trim().slice(0, max);
+const pageCount = (n: number | null | undefined) => (n && n > 0 ? Math.min(20_000, Math.round(n)) : null);
 
 async function ownedBookId(bookId: number): Promise<{ userId: number; bookId: number }> {
   const reader = await requireReader();
@@ -30,39 +37,40 @@ export async function addBook(input: {
   totalPages?: number | null;
   coverUrl?: string | null;
   photo?: string | null;
+  want?: boolean;
 }) {
   const reader = await requireReader();
-  const title = input.title.trim();
+  const title = clean(input.title, 300);
   if (!title) throw new Error("A book needs a title");
   const photo = parseDataUrl(input.photo);
-  const coverUrl = input.coverUrl?.startsWith("https://covers.openlibrary.org/") ? input.coverUrl : null;
+  const coverUrl = input.coverUrl && isKnownCoverUrl(input.coverUrl) ? input.coverUrl : null;
   const [row] = await query<{ id: number }>(
-    `INSERT INTO books (user_id, title, author, total_pages, cover_url, cover_data, cover_type)
-     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+    `INSERT INTO books (user_id, title, author, total_pages, cover_url, cover_data, cover_type, status)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
     [
       reader.id,
       title,
-      input.author?.trim() || null,
-      input.totalPages && input.totalPages > 0 ? Math.round(input.totalPages) : null,
+      clean(input.author ?? "", 200) || null,
+      pageCount(input.totalPages),
       coverUrl,
       photo?.data ?? null,
       photo?.type ?? null,
+      input.want ? "want" : "reading",
     ],
   );
   revalidatePath("/");
-  redirect(`/books/${row.id}`);
+  redirect(input.want ? "/books?show=want" : `/books/${row.id}`);
 }
 
 export async function logSession(bookId: number, page: number, note: string, minutes: number | null = null) {
   await ownedBookId(bookId);
   if (!Number.isFinite(page) || page < 0) throw new Error("Enter the page you got to");
   const mins = minutes && minutes > 0 ? Math.min(24 * 60, Math.round(minutes)) : null;
-  await query(`INSERT INTO reading_sessions (book_id, page, note, minutes) VALUES ($1, $2, $3, $4)`, [
-    bookId,
-    Math.round(page),
-    note.trim() || null,
-    mins,
-  ]);
+  await query(
+    `INSERT INTO reading_sessions (book_id, page, note, minutes, read_no)
+     SELECT id, $2, $3, $4, read_no FROM books WHERE id = $1`,
+    [bookId, Math.min(20_000, Math.round(page)), clean(note, MAX_NOTE) || null, mins],
+  );
   revalidatePath(`/books/${bookId}`);
   revalidatePath("/");
 }
@@ -78,9 +86,9 @@ export async function updateBookDetails(bookId: number, input: { title: string; 
   await ownedBookId(bookId);
   await query(`UPDATE books SET title = $2, author = $3, total_pages = $4 WHERE id = $1`, [
     bookId,
-    input.title.trim() || "Untitled",
-    input.author.trim() || null,
-    input.totalPages && input.totalPages > 0 ? Math.round(input.totalPages) : null,
+    clean(input.title, 300) || "Untitled",
+    clean(input.author, 200) || null,
+    pageCount(input.totalPages),
   ]);
   revalidatePath(`/books/${bookId}`);
   revalidatePath("/");
@@ -119,15 +127,36 @@ export async function finishBook(bookId: number, rating: number | null, review: 
   const stars = rating && rating >= 1 && rating <= 5 ? Math.round(rating) : null;
   await query(
     `UPDATE books SET status = 'finished', finished_at = COALESCE(finished_at, now()), rating = $2, review = $3 WHERE id = $1`,
-    [bookId, stars, review.trim() || null],
+    [bookId, stars, clean(review, MAX_NOTE) || null],
   );
   revalidatePath(`/books/${bookId}`);
   revalidatePath("/");
 }
 
+// They tapped "finished" by mistake: carry on where they were.
 export async function reopenBook(bookId: number) {
   await ownedBookId(bookId);
   await query(`UPDATE books SET status = 'reading', finished_at = NULL WHERE id = $1`, [bookId]);
+  revalidatePath(`/books/${bookId}`);
+  revalidatePath("/");
+}
+
+// Reading it again from page one. The earlier read, its notes and its finish date are kept.
+export async function rereadBook(bookId: number) {
+  await ownedBookId(bookId);
+  await query(
+    `UPDATE books SET status = 'reading', read_no = read_no + 1, started_at = now(), finished_at = NULL,
+       past_finishes = CASE WHEN finished_at IS NULL THEN past_finishes ELSE past_finishes || finished_at END
+     WHERE id = $1 AND status = 'finished'`,
+    [bookId],
+  );
+  revalidatePath(`/books/${bookId}`);
+  revalidatePath("/");
+}
+
+export async function startReading(bookId: number) {
+  await ownedBookId(bookId);
+  await query(`UPDATE books SET status = 'reading', started_at = now() WHERE id = $1 AND status = 'want'`, [bookId]);
   revalidatePath(`/books/${bookId}`);
   revalidatePath("/");
 }
@@ -139,7 +168,7 @@ export async function deleteBook(bookId: number) {
   redirect("/");
 }
 
-export async function synthesizeThoughts(bookId: number): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function synthesizeThoughts(bookId: number): Promise<ClaudeResult<null>> {
   const reader = await requireReader();
   const book = await getBook(reader.id, bookId);
   if (!book) return { ok: false, error: "Book not found" };
@@ -163,6 +192,7 @@ export async function synthesizeThoughts(bookId: number): Promise<{ ok: true } |
     .join("\n\n");
 
   const res = await askText({
+    userId: reader.id,
     system:
       "You help a reader look back on a book they've read. Using only their own notes and review, write a warm, " +
       "personal synthesis of what they thought and felt as the book went on: how their views shifted, the moments " +
@@ -174,7 +204,7 @@ export async function synthesizeThoughts(bookId: number): Promise<{ ok: true } |
   if (!res.ok) return res;
   await query(`UPDATE books SET synthesis = $2 WHERE id = $1`, [bookId, res.value]);
   revalidatePath(`/books/${bookId}`);
-  return { ok: true };
+  return { ok: true, value: null };
 }
 
 export async function sendLoveNote(message: string, showInstall: boolean) {
@@ -208,19 +238,10 @@ export async function updateCurrentLoveNote(message: string, showInstall: boolea
 export async function markLoveNoteSeen() {
   const reader = await requireReader();
   if (!isNoteRecipient(reader)) return;
-  const updated = await query(
+  await query(
     `UPDATE love_notes SET seen_at = now()
-     WHERE id = (SELECT id FROM love_notes ORDER BY created_at DESC, id DESC LIMIT 1) AND seen_at IS NULL
-     RETURNING id`,
+     WHERE id = (SELECT id FROM love_notes ORDER BY created_at DESC, id DESC LIMIT 1) AND seen_at IS NULL`,
   );
-  // She read the built-in first note before any was saved: record it so it doesn't pop up again.
-  if (updated.length === 0) {
-    await query(
-      `INSERT INTO love_notes (message, show_install, seen_at)
-       SELECT $1, true, now() WHERE NOT EXISTS (SELECT 1 FROM love_notes)`,
-      [DEFAULT_LOVE_NOTE],
-    );
-  }
   revalidatePath("/note");
 }
 
@@ -293,4 +314,103 @@ export async function markAnnouncementRead(key: string) {
   const reader = await requireReader();
   await query(`INSERT INTO announcement_reads (user_id, key) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [reader.id, key]);
   revalidatePath("/note");
+}
+
+// ---------- Account ----------
+
+export async function setAiConsent(allowed: boolean) {
+  const reader = await requireReader();
+  await query(`UPDATE users SET ai_consent = $2 WHERE id = $1`, [reader.id, allowed]);
+  revalidatePath("/account");
+}
+
+// Removes the account and everything attached to it, for good.
+export async function deleteAccount() {
+  const reader = await requireReader();
+  const [row] = await query<{ apple_refresh_token: string | null }>(`SELECT apple_refresh_token FROM users WHERE id = $1`, [reader.id]);
+  if (row?.apple_refresh_token) await revokeApple(row.apple_refresh_token).catch((err) => console.error("Apple revoke failed", err));
+  await query(`DELETE FROM users WHERE id = $1`, [reader.id]);
+}
+
+// ---------- Bringing books in ----------
+
+export type ImportSummary = { ok: true; added: number; matched: number; highlights: number } | { ok: false; error: string };
+
+const bookKey = (title: string) =>
+  title
+    .toLowerCase()
+    .replace(/[([].*$/, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+
+export async function importFile(kind: "goodreads" | "kindle", text: string): Promise<ImportSummary> {
+  const reader = await requireReader();
+  const books = kind === "goodreads" ? parseGoodreads(text) : parseKindle(text);
+  if (books.length === 0) {
+    return {
+      ok: false,
+      error:
+        kind === "goodreads"
+          ? "No books found. Choose the CSV file you exported from Goodreads or StoryGraph."
+          : 'No highlights found. Choose the file called "My Clippings.txt" from your Kindle.',
+    };
+  }
+  const shelf = new Map(
+    (await query<{ id: number; title: string }>(`SELECT id, title FROM books WHERE user_id = $1`, [reader.id])).map((b) => [
+      bookKey(b.title),
+      b.id,
+    ]),
+  );
+  let added = 0;
+  let matched = 0;
+  let highlights = 0;
+  for (const b of books.slice(0, 5000)) {
+    const key = bookKey(b.title) || b.title.toLowerCase();
+    let id = shelf.get(key);
+    if (id) matched++;
+    else {
+      const [row] = await query<{ id: number }>(
+        `INSERT INTO books (user_id, title, author, total_pages, status, rating, review, started_at, finished_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8::timestamptz, $9::timestamptz, now()), $9::timestamptz) RETURNING id`,
+        [
+          reader.id,
+          clean(b.title, 300),
+          b.author ? clean(b.author, 200) : null,
+          pageCount(b.pages),
+          b.status,
+          b.rating,
+          b.review ? clean(b.review, MAX_NOTE) : null,
+          b.addedAt,
+          b.status === "finished" ? b.finishedAt : null,
+        ],
+      );
+      id = row.id;
+      shelf.set(key, id);
+      added++;
+    }
+    if (b.highlights.length) {
+      const rows = await query(
+        `INSERT INTO highlights (book_id, text, page, location)
+         SELECT $1, t.text, t.page, t.location FROM unnest($2::text[], $3::int[], $4::text[]) AS t(text, page, location)
+         ON CONFLICT DO NOTHING RETURNING id`,
+        [id, b.highlights.map((h) => clean(h.text, 5000)), b.highlights.map((h) => h.page), b.highlights.map((h) => h.location)],
+      );
+      highlights += rows.length;
+    }
+  }
+  revalidatePath("/");
+  return { ok: true, added, matched, highlights };
+}
+
+export async function toggleThreadStep(thread: string, step: string, done: boolean) {
+  const reader = await requireReader();
+  if (done) {
+    await query(`INSERT INTO thread_steps_done (user_id, thread, step) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, [
+      reader.id,
+      clean(thread, 200),
+      clean(step, 500),
+    ]);
+  } else {
+    await query(`DELETE FROM thread_steps_done WHERE user_id = $1 AND step = $2`, [reader.id, clean(step, 500)]);
+  }
 }

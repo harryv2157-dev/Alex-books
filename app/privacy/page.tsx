@@ -1,38 +1,62 @@
 import Link from "next/link";
+import { APP_NAME, MAKER } from "@/lib/brand";
 
-export const metadata = { title: "Privacy · Alex Books" };
+export const metadata = { title: `Privacy · ${APP_NAME}` };
+export const dynamic = "force-dynamic";
 
 export default function PrivacyPage() {
+  const contact = process.env.SUPPORT_EMAIL;
   return (
     <main className="page narrow prose-page">
       <h1 className="page-title">Privacy</h1>
       <p>
-        Alex Books is a small, private reading tracker for friends and family. This page explains what it stores and
-        why.
+        {APP_NAME} is a private reading journal made by {MAKER}. This page says what it keeps, who else sees any of it, and
+        how to get it back or delete it.
       </p>
-      <h2>What we store</h2>
+      <h2>What we keep</h2>
       <ul>
-        <li>Your name, email address and profile picture from Google, so you can sign in and have your own shelf.</li>
-        <li>The books you add, cover photos you take, the pages you log, your notes, ratings and reviews.</li>
+        <li>Your name and email, and your profile picture if you use Google, so you can sign in.</li>
+        <li>The books you add or import, cover photos, pages and reading times, notes, highlights, ratings and reviews.</li>
+        <li>What Claude writes for you, such as recaps and your reader profile, and a daily count of how often you use it.</li>
       </ul>
-      <h2>How it's used</h2>
-      <ul>
-        <li>Your shelf and notes are only visible to you when signed in.</li>
-        <li>
-          If you tap &ldquo;Summarise my thoughts&rdquo;, that book&rsquo;s notes and review are sent to Anthropic&rsquo;s
-          Claude API to write the summary. Nothing is sent unless you tap it.
-        </li>
-        <li>Book searches go to Open Library to find titles and covers.</li>
-        <li>Voice notes are turned into text by your phone or browser; no audio is stored.</li>
-        <li>Nothing is sold, shared for advertising, or used for anything else.</li>
-      </ul>
-      <h2>Deleting your data</h2>
+      <h2>Who can see it</h2>
       <p>
-        You can delete any book (and all its notes) from the book&rsquo;s page. To have your whole account removed, ask
-        the person who invited you and it will be deleted.
+        In the app, only you can see your shelf and notes. If you join a buddy read, your buddy sees your page in that book, and
+        your notes on it up to the page they&rsquo;ve reached. The person who runs the app can reach the database to keep it
+        working.
       </p>
+      <h2>When Claude is on</h2>
+      <p>
+        Some features are written by Claude, an AI made by Anthropic. Nothing goes to Anthropic until you say yes, and you can
+        switch it off in Account at any time. While it&rsquo;s on:
+      </p>
+      <ul>
+        <li>When you finish speaking a note, its text and the book&rsquo;s title are sent so it can be tidied. This happens by itself.</li>
+        <li>
+          When you ask for a recap, a summary, book picks, your year, your reader profile, or an answer from your journal, the
+          notes, reviews, highlights, ratings and titles it needs are sent.
+        </li>
+      </ul>
+      <p>Your name, email and photos are never sent to Anthropic.</p>
+      <h2>Other services</h2>
+      <ul>
+        <li>Speaking a note uses your phone or browser&rsquo;s own speech recognition, which may send the sound to Google or Apple. We never receive or keep the audio.</li>
+        <li>Book searches go to Open Library, without anything that identifies you.</li>
+        <li>The app and its database are hosted by Railway.</li>
+      </ul>
+      <p>Nothing is sold, and there are no ads or trackers.</p>
+      <h2>Your choices</h2>
+      <p>
+        In <Link href="/account">Account</Link> you can download everything you&rsquo;ve put in, switch Claude off, or delete your
+        account. Deleting removes your books, photos, notes and reviews from the app straight away.
+      </p>
+      {contact ? (
+        <p>
+          Questions? Write to <a href={`mailto:${contact}`}>{contact}</a>.
+        </p>
+      ) : null}
       <p className="muted small">
-        <Link href="/">Back to Alex Books</Link>
+        <Link href="/">Back to {APP_NAME}</Link>
       </p>
     </main>
   );

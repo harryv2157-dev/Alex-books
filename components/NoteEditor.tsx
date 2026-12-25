@@ -12,13 +12,13 @@ function Status({ note }: { note: LoveNote }) {
   return (
     <span className="note-status">
       <span className={`dot ${note.seenAt ? "read" : ""}`} />
-      {note.seenAt ? `Acknowledged ${when(note.seenAt)}` : note.id ? "Waiting for Alex to open it" : "Not sent yet (the starter note)"}
+      {note.seenAt ? `Acknowledged ${when(note.seenAt)}` : "Not opened yet"}
     </span>
   );
 }
 
-// Full-screen preview of exactly what pops up on Alex's phone. Acknowledging here changes nothing.
-function Preview({ note, onClose }: { note: Pick<LoveNote, "message" | "showInstall">; onClose: () => void }) {
+// Full-screen preview of exactly what pops up on the other phone. Acknowledging here changes nothing.
+function Preview({ name, note, onClose }: { name: string; note: Pick<LoveNote, "message" | "showInstall">; onClose: () => void }) {
   const [platform, setPlatform] = useState<Platform>("ios");
   useEffect(() => {
     const p = detectPlatform();
@@ -31,7 +31,7 @@ function Preview({ note, onClose }: { note: Pick<LoveNote, "message" | "showInst
   return (
     <div className="overlay preview-overlay" onClick={onClose}>
       <div className="preview-bar" onClick={(e) => e.stopPropagation()}>
-        <span>Preview of what Alex sees</span>
+        <span>Preview of what {name} sees</span>
         <div className="seg" role="group" aria-label="Her phone">
           {(["ios", "android", "installed"] as const).map((p) => (
             <button key={p} className={platform === p ? "on" : ""} onClick={() => setPlatform(p)}>
@@ -45,20 +45,21 @@ function Preview({ note, onClose }: { note: Pick<LoveNote, "message" | "showInst
   );
 }
 
-export default function NoteEditor({ current, history }: { current: LoveNote; history: LoveNote[] }) {
+export default function NoteEditor({ name, current, history }: { name: string; current: LoveNote | null; history: LoveNote[] }) {
   const [text, setText] = useState("");
   const [showInstall, setShowInstall] = useState(false);
   const [preview, setPreview] = useState<Pick<LoveNote, "message" | "showInstall"> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
-  const [editText, setEditText] = useState(current.message);
-  const [editInstall, setEditInstall] = useState(current.showInstall);
+  const [editText, setEditText] = useState(current?.message ?? "");
+  const [editInstall, setEditInstall] = useState(current?.showInstall ?? false);
   const [editError, setEditError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   return (
     <div className="stack" style={{ gap: 18 }}>
+      {current ? (
       <section className="card stack" style={{ gap: 12 }}>
         <div className="row" style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
           <h2 style={{ margin: 0 }}>What she sees now</h2>
@@ -138,8 +139,9 @@ export default function NoteEditor({ current, history }: { current: LoveNote; hi
             </div>
           </>
         )}
-        {sent ? <p className="sent-msg">{sent}</p> : null}
       </section>
+      ) : null}
+      {sent ? <p className="sent-msg">{sent}</p> : null}
 
       <form
         className="card form note-editor"
@@ -184,7 +186,7 @@ export default function NoteEditor({ current, history }: { current: LoveNote; hi
             Preview on her phone
           </button>
           <button className="btn btn-primary" disabled={pending || !text.trim()}>
-            {pending ? "Sending…" : "Send to Alex"}
+            {pending ? "Sending…" : `Send to ${name}`}
           </button>
         </div>
       </form>
@@ -196,7 +198,7 @@ export default function NoteEditor({ current, history }: { current: LoveNote; hi
             {history.map((n) => (
               <li key={n.id}>
                 <div className="journal-meta" style={{ flexWrap: "wrap" }}>
-                  <strong>{n.createdAt ? when(n.createdAt) : ""}</strong>
+                  <strong>{when(n.createdAt)}</strong>
                   <Status note={n} />
                   <button className="link-btn small" style={{ marginLeft: "auto" }} onClick={() => setText(n.message)}>
                     Reuse
@@ -209,7 +211,7 @@ export default function NoteEditor({ current, history }: { current: LoveNote; hi
         </section>
       ) : null}
 
-      {preview ? <Preview note={preview} onClose={() => setPreview(null)} /> : null}
+      {preview ? <Preview name={name} note={preview} onClose={() => setPreview(null)} /> : null}
     </div>
   );
 }

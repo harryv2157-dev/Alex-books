@@ -1,4 +1,5 @@
 import { currentReader } from "@/lib/auth";
+import { isKnownCoverUrl, sourceHeaders } from "@/lib/bookSearch";
 import { query } from "@/lib/db";
 
 // Serves a book's cover from our own origin, so the shelf can read its colours.
@@ -28,12 +29,16 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       headers: { ...headers, "Content-Type": row.cover_type ?? "image/jpeg" },
     });
   }
-  if (row.cover_url) {
-    const upstream = await fetch(row.cover_url);
-    if (upstream.ok) {
-      return new Response(upstream.body, {
-        headers: { ...headers, "Content-Type": upstream.headers.get("content-type") ?? "image/jpeg" },
-      });
+  if (row.cover_url && isKnownCoverUrl(row.cover_url)) {
+    const upstream = await fetch(row.cover_url, { headers: sourceHeaders(), signal: AbortSignal.timeout(10_000) }).catch(() => null);
+    const type = upstream?.headers.get("content-type") ?? "";
+    if (upstream?.ok && type.startsWith("image/")) {
+      const image = Buffer.from(await upstream.arrayBuffer());
+      // Keep a copy so each cover is only ever fetched once.
+      if (image.length < 3_000_000) {
+        await query(`UPDATE books SET cover_data = $2, cover_type = $3 WHERE id = $1 AND cover_data IS NULL`, [Number(id), image, type]);
+      }
+      return new Response(new Uint8Array(image), { headers: { ...headers, "Content-Type": type } });
     }
   }
   return new Response("No cover", { status: 404 });

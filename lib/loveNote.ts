@@ -1,18 +1,11 @@
 import type { Reader } from "./auth";
 import { query } from "./db";
 
-export const DEFAULT_LOVE_NOTE = `hey Alex ♥
-love you, hope your having a good day
-
-updated the voice recording so let me know if it works.
-
-miss you x :)`;
-
 export type LoveNote = {
-  id: number | null; // null = the built-in first note, not saved yet
+  id: number;
   message: string;
   showInstall: boolean;
-  createdAt: string | null;
+  createdAt: string;
   seenAt: string | null;
 };
 
@@ -36,10 +29,15 @@ const toNote = (r: Row): LoveNote => ({
   seenAt: r.seen_at ? r.seen_at.toISOString() : null,
 });
 
-// The note she sees is always the newest one.
-export async function getLoveNote(): Promise<LoveNote> {
+// The note they see is always the newest one.
+export async function getLoveNote(): Promise<LoveNote | null> {
   const [row] = await query<Row>(`SELECT * FROM love_notes ORDER BY created_at DESC, id DESC LIMIT 1`);
-  return row ? toNote(row) : { id: null, message: DEFAULT_LOVE_NOTE, showInstall: true, createdAt: null, seenAt: null };
+  return row ? toNote(row) : null;
+}
+
+export async function recipientName(): Promise<string> {
+  const [row] = await query<{ name: string | null }>(`SELECT name FROM users WHERE email = ANY($1) LIMIT 1`, [emailsFrom("LOVE_NOTE_EMAIL")]);
+  return row?.name?.split(" ")[0] ?? "them";
 }
 
 export async function listLoveNotes(): Promise<LoveNote[]> {

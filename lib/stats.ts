@@ -4,7 +4,7 @@ import { query } from "./db";
 const SESSIONS = `
   WITH s AS (
     SELECT s.id, s.book_id, s.page, s.minutes, s.created_at,
-           GREATEST(0, s.page - COALESCE(LAG(s.page) OVER (PARTITION BY s.book_id ORDER BY s.created_at, s.id), 0))::int AS read
+           GREATEST(0, s.page - COALESCE(LAG(s.page) OVER (PARTITION BY s.book_id, s.read_no ORDER BY s.created_at, s.id), 0))::int AS read
     FROM reading_sessions s JOIN books b ON b.id = s.book_id
     WHERE b.user_id = $1
   )`;
@@ -35,8 +35,9 @@ export type YearStats = Totals & {
 export async function yearStats(userId: number, year: number): Promise<YearStats> {
   const t = await totals(userId, "AND EXTRACT(YEAR FROM created_at) = $2", [year]);
   const [counts] = await query<{ finished: number; started: number }>(
-    `SELECT COUNT(*) FILTER (WHERE status = 'finished' AND EXTRACT(YEAR FROM finished_at) = $2)::int AS finished,
-            COUNT(*) FILTER (WHERE EXTRACT(YEAR FROM started_at) = $2)::int AS started
+    `SELECT (COUNT(*) FILTER (WHERE status = 'finished' AND EXTRACT(YEAR FROM finished_at) = $2)
+             + COALESCE(SUM((SELECT COUNT(*) FROM unnest(past_finishes) f WHERE EXTRACT(YEAR FROM f) = $2)), 0))::int AS finished,
+            COUNT(*) FILTER (WHERE status <> 'want' AND EXTRACT(YEAR FROM started_at) = $2)::int AS started
      FROM books WHERE user_id = $1`,
     [userId, year],
   );
@@ -83,7 +84,7 @@ const day = (d: Date) => d.toISOString().slice(0, 10);
 export async function readingStats(userId: number): Promise<ReadingStats> {
   const t = await totals(userId, "", []);
   const [counts] = await query<{ finished: number; reading: number }>(
-    `SELECT COUNT(*) FILTER (WHERE status = 'finished')::int AS finished,
+    `SELECT (COUNT(*) FILTER (WHERE status = 'finished') + COALESCE(SUM(cardinality(past_finishes)), 0))::int AS finished,
             COUNT(*) FILTER (WHERE status = 'reading')::int AS reading
      FROM books WHERE user_id = $1`,
     [userId],

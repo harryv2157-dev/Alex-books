@@ -2,16 +2,18 @@
 
 import { useState, useTransition } from "react";
 import { recapBook } from "@/app/ai-actions";
+import { useAi } from "./AiConsent";
 
 // A spoiler-free reminder of where she'd got to, written only from her own notes.
 export default function WhereWasI({ bookId }: { bookId: number }) {
   const [recap, setRecap] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const ai = useAi();
   const run = (refresh = false) =>
     start(async () => {
       setError(null);
-      const res = await recapBook(bookId, refresh);
+      const res = await ai(() => recapBook(bookId, refresh));
       if (res.ok) setRecap(res.value);
       else setError(res.error);
     });

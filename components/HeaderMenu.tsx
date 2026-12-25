@@ -48,6 +48,12 @@ export default function HeaderMenu({
               <small>{email}</small>
             </span>
           </div>
+          <Link role="menuitem" className="menu-item" href="/books" onClick={() => setOpen(false)}>
+            All my books
+          </Link>
+          <Link role="menuitem" className="menu-item" href="/you" onClick={() => setOpen(false)}>
+            You as a reader
+          </Link>
           <Link role="menuitem" className="menu-item" href="/stats" onClick={() => setOpen(false)}>
             Reading stats
           </Link>
@@ -56,9 +62,12 @@ export default function HeaderMenu({
           </Link>
           {canEditNote ? (
             <Link role="menuitem" className="menu-item" href="/note" onClick={() => setOpen(false)}>
-              Edit Alex&rsquo;s note
+              Edit your note
             </Link>
           ) : null}
+          <Link role="menuitem" className="menu-item" href="/account" onClick={() => setOpen(false)}>
+            Account
+          </Link>
           <button role="menuitem" className="menu-item" onClick={() => signOut({ callbackUrl: "/" })}>
             Sign out
           </button>

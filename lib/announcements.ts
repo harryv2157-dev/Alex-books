@@ -22,11 +22,10 @@ export async function unreadAnnouncement(userId: number): Promise<Announcement |
   return row ? null : ANNOUNCEMENT;
 }
 
-export async function announcementReaders(): Promise<{ name: string; read: boolean }[]> {
-  return query<{ name: string; read: boolean }>(
-    `SELECT COALESCE(u.name, u.email) AS name, (r.user_id IS NOT NULL) AS read
-     FROM users u LEFT JOIN announcement_reads r ON r.user_id = u.id AND r.key = $1
-     ORDER BY read DESC, u.created_at`,
+export async function announcementReach(): Promise<{ read: number; readers: number }> {
+  const [row] = await query<{ read: number; readers: number }>(
+    `SELECT (SELECT COUNT(*) FROM announcement_reads WHERE key = $1)::int AS read, (SELECT COUNT(*) FROM users)::int AS readers`,
     [ANNOUNCEMENT.key],
   );
+  return row;
 }

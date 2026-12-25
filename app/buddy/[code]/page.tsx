@@ -1,3 +1,4 @@
+import { appleEnabled } from "@/lib/apple";
 import { currentReader } from "@/lib/auth";
 import { buddyReadByCode } from "@/lib/buddy";
 import { joinBuddyRead } from "@/app/actions";
@@ -26,7 +27,7 @@ export default async function BuddyInvitePage({ params }: { params: Promise<{ co
                 <button className="btn btn-primary btn-lg">Read it together</button>
               </form>
             ) : (
-              <SignInButton callbackUrl={`/buddy/${code}`} />
+              <SignInButton apple={appleEnabled()} callbackUrl={`/buddy/${code}`} />
             )}
           </>
         ) : (

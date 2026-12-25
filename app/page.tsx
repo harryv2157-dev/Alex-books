@@ -1,4 +1,6 @@
+import { appleEnabled } from "@/lib/apple";
 import { currentReader } from "@/lib/auth";
+import { APP_NAME } from "@/lib/brand";
 import { listBooks } from "@/lib/books";
 import Header from "@/components/Header";
 import Bookshelf from "@/components/Bookshelf";
@@ -11,11 +13,13 @@ import { getLoveNote, isNoteRecipient } from "@/lib/loveNote";
 export const dynamic = "force-dynamic";
 
 const SIGN_IN_ERRORS: Record<string, string> = {
-  AccessDenied: "That Google account isn't allowed to sign in yet.",
+  AccessDenied: "That account couldn't be used to sign in.",
   Configuration: "Sign-in isn't set up correctly on the server.",
-  OAuthCallback: "Google sign-in didn't complete. Please try again.",
-  Callback: "Signed in with Google, but your shelf couldn't be opened. Please try again.",
+  OAuthCallback: "Sign-in didn't complete. Please try again.",
+  Callback: "You're signed in, but your shelf couldn't be opened. Please try again.",
 };
+
+const SHELF_MAX = 60;
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
@@ -24,20 +28,26 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
     return (
       <main className="landing">
         <div className="landing-card">
-          <h1>Alex Books</h1>
-          <p>Your own little bookshelf. Log where you got to, jot down what you thought, and look back when you're done.</p>
+          <h1>{APP_NAME}</h1>
+          <p>The reading journal you talk to. Say what you thought, watch your shelf fill up, and find out what kind of reader you are.</p>
           {error ? (
             <p className="error">
               {SIGN_IN_ERRORS[error] ?? "Something went wrong signing in."} <span className="muted small">({error})</span>
             </p>
           ) : null}
-          <SignInButton />
+          <SignInButton apple={appleEnabled()} />
+          <Link href="/privacy" className="muted small">
+            Privacy
+          </Link>
         </div>
       </main>
     );
   }
 
-  const books = await listBooks(reader.id);
+  // The 3D shelf holds the books in play and the latest finishes; the full list lives at /books.
+  const all = await listBooks(reader.id);
+  const owned = all.filter((b) => b.status !== "want");
+  const books = owned.slice(0, SHELF_MAX);
   // A private note for one reader only, chosen by the LOVE_NOTE_EMAIL setting on the server.
   const loveNote = isNoteRecipient(reader) ? await getLoveNote() : null;
   const announcement = await unreadAnnouncement(reader.id);
@@ -48,13 +58,23 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
       <main className="library">
         {books.length === 0 ? (
           <div className="empty page">
-            <p>Your shelf is empty. Add the book you're reading now to get started.</p>
+            <p>Your shelf is empty. Add the book you&rsquo;re reading now, or bring in the ones you&rsquo;ve already read.</p>
             <Link href="/books/new" className="btn btn-primary">
-              Add your first book
+              Add {all.length ? "a" : "your first"} book
+            </Link>
+            <Link href={all.length ? "/books?show=want" : "/import"} className="link-btn">
+              {all.length ? "See what you saved for later" : "Import from Goodreads, StoryGraph or Kindle"}
             </Link>
           </div>
         ) : (
-          <Bookshelf books={books} owner={firstName ?? null} />
+          <>
+            <Bookshelf books={books} owner={firstName ?? null} />
+            {owned.length > books.length ? (
+              <Link href="/books" className="shelf-more">
+                See all {owned.length} books
+              </Link>
+            ) : null}
+          </>
         )}
         <HomeNotes
           loveNote={loveNote ? { message: loveNote.message, showInstall: loveNote.showInstall, unread: !loveNote.seenAt } : null}

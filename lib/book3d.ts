@@ -7,7 +7,7 @@ export type Book3DInput = {
   author: string | null;
   total_pages: number | null;
   current_page: number;
-  status: "reading" | "finished";
+  status: "reading" | "finished" | "want";
   rating: number | null;
   has_cover: boolean;
   has_back_cover?: boolean;

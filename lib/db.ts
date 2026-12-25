@@ -121,6 +121,57 @@ CREATE TABLE IF NOT EXISTS love_notes (
 INSERT INTO love_notes (message, show_install, created_at, seen_at)
   SELECT message, true, updated_at, CASE WHEN seen_at >= updated_at THEN seen_at END FROM love_note
   WHERE NOT EXISTS (SELECT 1 FROM love_notes);
+
+-- NULL = never asked, true/false = their answer to "can Claude read your notes?"
+ALTER TABLE users ADD COLUMN IF NOT EXISTS ai_consent BOOLEAN;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS apple_refresh_token TEXT;
+
+CREATE TABLE IF NOT EXISTS ai_usage (
+  user_id  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  day      DATE NOT NULL DEFAULT CURRENT_DATE,
+  calls    INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (user_id, day)
+);
+-- Whole-app total, kept apart from users so deleting an account can't reset the day's spend.
+CREATE TABLE IF NOT EXISTS ai_usage_total (
+  day    DATE PRIMARY KEY DEFAULT CURRENT_DATE,
+  calls  INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS book_search_cache (
+  q           TEXT PRIMARY KEY,
+  results     JSONB NOT NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Re-reads: each time round has its own read_no, and earlier finishes are remembered.
+ALTER TABLE books ADD COLUMN IF NOT EXISTS read_no INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE books ADD COLUMN IF NOT EXISTS past_finishes TIMESTAMPTZ[] NOT NULL DEFAULT '{}';
+ALTER TABLE reading_sessions ADD COLUMN IF NOT EXISTS read_no INTEGER NOT NULL DEFAULT 1;
+
+CREATE TABLE IF NOT EXISTS highlights (
+  id          SERIAL PRIMARY KEY,
+  book_id     INTEGER NOT NULL REFERENCES books(id) ON DELETE CASCADE,
+  text        TEXT NOT NULL,
+  page        INTEGER,
+  location    TEXT,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS highlights_unique ON highlights(book_id, md5(text));
+
+CREATE TABLE IF NOT EXISTS reader_profiles (
+  user_id     INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  profile     JSONB NOT NULL,
+  basis       TEXT NOT NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS thread_steps_done (
+  user_id  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  thread   TEXT NOT NULL,
+  step     TEXT NOT NULL,
+  done_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, step)
+);
 `;
 
 function ready(): Promise<void> {

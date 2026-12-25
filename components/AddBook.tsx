@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { addBook } from "@/app/actions";
-import type { SearchResult } from "@/app/api/search/route";
+import type { SearchResult } from "@/lib/bookSearch";
+import BarcodeScanner from "./BarcodeScanner";
 import PhotoPicker from "./PhotoPicker";
 
 type Draft = { title: string; author: string; pages: string; coverUrl: string | null; photo: string | null };
@@ -53,6 +54,7 @@ export default function AddBook({ initialQuery = "" }: { initialQuery?: string }
         className="card form"
         onSubmit={(e) => {
           e.preventDefault();
+          const want = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "want";
           setError(null);
           startSaving(async () => {
             try {
@@ -62,6 +64,7 @@ export default function AddBook({ initialQuery = "" }: { initialQuery?: string }
                 totalPages: draft.pages ? Number(draft.pages) : null,
                 coverUrl: draft.coverUrl,
                 photo: draft.photo,
+                want,
               });
             } catch (err) {
               // redirect() throws on success; only show real errors
@@ -99,12 +102,15 @@ export default function AddBook({ initialQuery = "" }: { initialQuery?: string }
           />
         </label>
         {error ? <p className="error">{error}</p> : null}
-        <div className="row">
+        <div className="row wrap">
           <button type="button" className="btn" onClick={() => setDraft(null)}>
             Back
           </button>
-          <button className="btn btn-primary" disabled={saving}>
-            {saving ? "Adding…" : "Put it on the shelf"}
+          <button className="btn btn-primary" name="as" value="reading" disabled={saving}>
+            {saving ? "Adding…" : "I\u2019m reading it"}
+          </button>
+          <button className="btn" name="as" value="want" disabled={saving}>
+            Save for later
           </button>
         </div>
       </form>
@@ -120,6 +126,7 @@ export default function AddBook({ initialQuery = "" }: { initialQuery?: string }
         onChange={(e) => setQ(e.target.value)}
         autoFocus
       />
+      <BarcodeScanner onFound={setQ} />
       {searching ? <p className="muted small">Searching…</p> : null}
       {searchError ? <p className="error">{searchError}</p> : null}
       <ul className="results">

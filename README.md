@@ -1,4 +1,4 @@
-# Alex Books
+# Your Library
 
 A cosy reading tracker: a virtual bookshelf, page-by-page progress, voice or typed notes after each
 reading session, and an end-of-book rating, review and AI-written look back at your thoughts.
@@ -20,12 +20,21 @@ Built with Next.js, Postgres and Google sign-in. Each Google account gets its ow
    | `LOVE_NOTE_EMAIL` | optional – the one Google email that sees the private welcome note |
    | `LOVE_NOTE_EDITOR_EMAIL` | optional – the Google email that can edit that note at `/note` |
    | `BUDDY_READS_EMAILS` | optional – emails that can start buddy reads (hidden for everyone else) |
+   | `AI_DAILY_LIMIT` | optional – Claude requests per reader per day (default 40) |
+   | `AI_DAILY_TOTAL_LIMIT` | optional – Claude requests per day for everyone together (default 500) |
+   | `SUPPORT_EMAIL` | contact address shown on the privacy page; needed before a public launch |
+   | `BOOK_API_CONTACT` | optional – contact sent to Open Library with book searches |
+   | `APPLE_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | all four switch on Sign in with Apple |
 3. **Settings → Networking → Generate Domain**, port `8080`.
 4. **Google sign-in** – in Google Cloud Console → APIs & Services → Credentials → Create OAuth client ID
    (Web application). Authorised redirect URI: `<NEXTAUTH_URL>/api/auth/callback/google`. While the OAuth
    consent screen is in "Testing", add each reader's Gmail address as a test user.
 
 Tables are created automatically on first run.
+
+## Tests
+
+`npm test` checks the Goodreads, StoryGraph and Kindle importers.
 
 ## Local development
 

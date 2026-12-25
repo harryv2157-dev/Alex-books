@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { requireReader } from "@/lib/auth";
-import { getBook, listSessions, progressPercent } from "@/lib/books";
+import { getBook, listHighlights, listSessions } from "@/lib/books";
+import StartReading from "@/components/StartReading";
 import { formatMinutes } from "@/lib/format";
 import Header from "@/components/Header";
 import LogSession from "@/components/LogSession";
@@ -21,10 +22,10 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const book = await getBook(reader.id, Number(id));
   if (!book) notFound();
-  const sessions = await listSessions(book.id);
+  const [sessions, highlights] = await Promise.all([listSessions(book.id), listHighlights(book.id)]);
   const buddyRead = await buddyReadFor(reader.id, book.id, book.current_page);
-  const pct = progressPercent(book);
   const finished = book.status === "finished";
+  const want = book.status === "want";
 
   return (
     <>
@@ -43,6 +44,7 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
                   : ""}
               </p>
             ) : null}
+            {book.read_no > 1 ? <p className="muted small">Read number {book.read_no}</p> : null}
             {finished ? (
               <>
                 <p className="finished-label">
@@ -54,7 +56,9 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
           </div>
         </section>
 
-        {finished ? (
+        {want ? (
+          <StartReading bookId={book.id} />
+        ) : finished ? (
           <>
             <section className="card">
               <h2>Your thoughts</h2>
@@ -74,12 +78,28 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
 
         <BuddyPanel bookId={book.id} read={buddyRead} canStart={canStartBuddyReads(reader)} myPage={book.current_page} />
 
-        <section className="card">
-          <h2>Reading journal</h2>
-          <SessionList bookId={book.id} sessions={sessions} />
-        </section>
+        {want ? null : (
+          <section className="card">
+            <h2>Reading journal</h2>
+            <SessionList bookId={book.id} sessions={sessions} />
+          </section>
+        )}
 
-        {!finished ? (
+        {highlights.length ? (
+          <details className="card settings" open={highlights.length <= 5}>
+            <summary>Your highlights ({highlights.length})</summary>
+            <div className="highlights">
+              {highlights.map((h) => (
+                <blockquote key={h.id}>
+                  {h.text}
+                  {h.page ? <cite>page {h.page}</cite> : null}
+                </blockquote>
+              ))}
+            </div>
+          </details>
+        ) : null}
+
+        {!finished && !want ? (
           <section className="card">
             <h2>Finished it?</h2>
             <FinishBook bookId={book.id} rating={book.rating} review={book.review} finished={false} />

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { deleteBook, reopenBook, setBackCoverPhoto, setCoverPhoto, updateBookDetails } from "@/app/actions";
+import { deleteBook, reopenBook, rereadBook, setBackCoverPhoto, setCoverPhoto, updateBookDetails } from "@/app/actions";
 import PhotoPicker from "./PhotoPicker";
 
 export default function BookSettings({
@@ -73,9 +73,14 @@ export default function BookSettings({
           }
         />
         {finished ? (
-          <button className="btn" disabled={pending} onClick={() => start(() => reopenBook(bookId))}>
-            I'm reading it again
-          </button>
+          <>
+            <button className="btn" disabled={pending} onClick={() => start(() => rereadBook(bookId))}>
+              I&rsquo;m reading it again
+            </button>
+            <button className="btn" disabled={pending} onClick={() => start(() => reopenBook(bookId))}>
+              Not finished after all
+            </button>
+          </>
         ) : null}
         <button
           className="btn btn-danger"
