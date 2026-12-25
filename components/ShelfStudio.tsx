@@ -138,7 +138,7 @@ export default function ShelfStudio({
       <div className="studio-head">
         <div>
           <h2>Decorate your shelf</h2>
-          <p className="muted small">{special ? "Everything is unlocked for you" : `${mine} of ${all.length} unlocked. Read to earn more.`}</p>
+          <p className="muted small">{mine === all.length ? "Everything is unlocked for you" : `${mine} of ${all.length} unlocked. Read to earn more.`}</p>
         </div>
         <button className="btn btn-primary btn-sm" onClick={onClose}>
           Done
@@ -170,7 +170,7 @@ export default function ShelfStudio({
         ) : null}
         {own.length ? (
           <>
-            <h3 className="studio-own">The Madeira collection, only on your shelf</h3>
+            <h3 className="studio-own">The Madeira collection{shelf.gift ? ", made for you" : ""}</h3>
             {group(own)}
             <h3>Everything else</h3>
           </>

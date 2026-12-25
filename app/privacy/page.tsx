@@ -24,8 +24,9 @@ export default function PrivacyPage() {
       <h2>Who can see it</h2>
       <p>
         In the app, only you can see your shelf and notes. If you join a buddy read, your buddy sees your page in that book, and
-        your notes on it up to the page they&rsquo;ve reached. The person who runs the app can reach the database to keep it
-        working.
+        your notes on it up to the page they&rsquo;ve reached. The person who runs the app can see
+        each account&rsquo;s name, email, and counts such as books finished and when you last logged, and can remove accounts. They can
+        also reach the database to keep it working.
       </p>
       <h2>When Claude is on</h2>
       <p>

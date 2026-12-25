@@ -9,11 +9,13 @@ export default function HeaderMenu({
   email,
   image,
   canEditNote,
+  admin,
 }: {
   name: string | null;
   email: string;
   image: string | null;
   canEditNote: boolean;
+  admin: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -57,6 +59,11 @@ export default function HeaderMenu({
           <Link role="menuitem" className="menu-item" href="/import" onClick={() => setOpen(false)}>
             Import books
           </Link>
+          {admin ? (
+            <Link role="menuitem" className="menu-item" href="/admin" onClick={() => setOpen(false)}>
+              Admin
+            </Link>
+          ) : null}
           {canEditNote ? (
             <Link role="menuitem" className="menu-item" href="/note" onClick={() => setOpen(false)}>
               Edit your note

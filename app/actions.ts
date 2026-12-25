@@ -2,12 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { revokeApple } from "@/lib/apple";
 import { requireReader } from "@/lib/auth";
 import { isKnownCoverUrl } from "@/lib/bookSearch";
 import { parseGoodreads, parseKindle } from "@/lib/importers";
 import { getBook, listSessions } from "@/lib/books";
 import { query } from "@/lib/db";
+import { eraseReader } from "@/lib/eraseReader";
 import { askText, type ClaudeResult } from "@/lib/claude";
 import { canStartBuddyReads } from "@/lib/buddy";
 import { randomBytes } from "crypto";
@@ -374,9 +374,7 @@ export async function setAiConsent(allowed: boolean) {
 // Removes the account and everything attached to it, for good.
 export async function deleteAccount() {
   const reader = await requireReader();
-  const [row] = await query<{ apple_refresh_token: string | null; apple_client_id: string | null }>(`SELECT apple_refresh_token, apple_client_id FROM users WHERE id = $1`, [reader.id]);
-  if (row?.apple_refresh_token) await revokeApple(row.apple_refresh_token, row.apple_client_id ?? undefined).catch((err) => console.error("Apple revoke failed", err));
-  await query(`DELETE FROM users WHERE id = $1`, [reader.id]);
+  await eraseReader(reader.id);
 }
 
 // ---------- Bringing books in ----------

@@ -1,9 +1,11 @@
+import { isAdminEmail } from "./adminEmail";
 import type { Reader } from "./auth";
 import { query } from "./db";
 import { emailsFrom } from "./loveNote";
 
 // Buddy reads are switched off unless the reader's email is listed in BUDDY_READS_EMAILS.
-export const canStartBuddyReads = (reader: Reader) => emailsFrom("BUDDY_READS_EMAILS").includes(reader.email.toLowerCase());
+export const canStartBuddyReads = (reader: Reader) =>
+  isAdminEmail(reader.email) || emailsFrom("BUDDY_READS_EMAILS").includes(reader.email.toLowerCase());
 
 export type Buddy = {
   name: string;

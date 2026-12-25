@@ -136,6 +136,18 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS frame_data BYTEA;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS frame_type TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS frame_at TIMESTAMPTZ;
 
+-- Set on the admin page: every earned decoration unlocked, and Claude switched off for one reader.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS unlock_all BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS ai_paused BOOLEAN NOT NULL DEFAULT false;
+CREATE TABLE IF NOT EXISTS announcements (
+  id          SERIAL PRIMARY KEY,
+  title       TEXT NOT NULL,
+  intro       TEXT NOT NULL,
+  items       JSONB NOT NULL DEFAULT '[]',
+  live        BOOLEAN NOT NULL DEFAULT true,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS ai_usage (
   user_id  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   day      DATE NOT NULL DEFAULT CURRENT_DATE,

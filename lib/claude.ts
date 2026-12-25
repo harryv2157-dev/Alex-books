@@ -1,5 +1,6 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
+import { isAdminEmail } from "./adminEmail";
 import { query } from "./db";
 
 // `code` lets the screen react: ask permission ("consent"), stay quiet ("off"), or just show the message.
@@ -21,20 +22,21 @@ const limit = (name: string, fallback: number) => {
 };
 // How many Claude requests one reader, and everyone together, can make in a day.
 export const dailyLimit = () => limit("AI_DAILY_LIMIT", 40);
-const dailyTotalLimit = () => limit("AI_DAILY_TOTAL_LIMIT", 500);
+export const dailyTotalLimit = () => limit("AI_DAILY_TOTAL_LIMIT", 500);
 
 // Nothing reaches Claude without the reader's permission and room in today's allowance.
 async function admit(userId: number): Promise<ClaudeResult<null>> {
   if (!process.env.ANTHROPIC_API_KEY) return { ok: false, error: "Claude isn't switched on yet (no ANTHROPIC_API_KEY on the server)." };
-  const [user] = await query<{ ai_consent: boolean | null }>(`SELECT ai_consent FROM users WHERE id = $1`, [userId]);
+  const [user] = await query<{ ai_consent: boolean | null; ai_paused: boolean; email: string }>(`SELECT ai_consent, ai_paused, email FROM users WHERE id = $1`, [userId]);
   if (!user?.ai_consent) {
     return { ok: false, code: user?.ai_consent === false ? "off" : "consent", error: "Claude features are off. You can switch them on in Account." };
   }
+  if (user.ai_paused) return { ok: false, code: "limit", error: "Claude is switched off for your account at the moment." };
   // Each statement only counts the request if it's still under the limit, so parallel taps can't slip past.
   const mine = await query(
     `INSERT INTO ai_usage (user_id, calls) SELECT $1, 1 WHERE $2 > 0
      ON CONFLICT (user_id, day) DO UPDATE SET calls = ai_usage.calls + 1 WHERE ai_usage.calls < $2 RETURNING calls`,
-    [userId, dailyLimit()],
+    [userId, isAdminEmail(user.email) ? dailyTotalLimit() : dailyLimit()],
   );
   if (mine.length === 0) return { ok: false, code: "limit", error: "You've used today's Claude allowance. It resets tomorrow." };
   const total = await query(

@@ -1,12 +1,18 @@
 import type { Reader } from "./auth";
+import { isAdminEmail } from "./adminEmail";
 import { query } from "./db";
 import { isNoteRecipient } from "./loveNote";
-import { cleanStyle, isUnlocked, itemsFor, type Progress, type ShelfStyle } from "./shelfStyle";
+import { cleanStyle, DEFAULT_STYLE, isUnlocked, itemsFor, type Progress, type ShelfStyle } from "./shelfStyle";
 
-// One account has everything unlocked plus a collection nobody else sees: the reader named in LOVE_NOTE_EMAIL.
-export const isSpecialReader = (reader: Reader) => isNoteRecipient(reader);
+// The Madeira collection was made for the reader named in LOVE_NOTE_EMAIL. Only they and the admin ever see it.
+export const isSpecialReader = (reader: Reader) => isNoteRecipient(reader) || isAdminEmail(reader.email);
+
+// Until they decorate, only the reader it was made for starts with the collection out.
+const dressed = (reader: Reader, saved: unknown) => cleanStyle(saved ?? (isNoteRecipient(reader) ? null : DEFAULT_STYLE), isSpecialReader(reader));
 
 export async function shelfProgress(userId: number): Promise<Progress> {
+  const [{ unlock_all }] = await query<{ unlock_all: boolean }>(`SELECT unlock_all FROM users WHERE id = $1`, [userId]);
+  if (unlock_all) return { books: 1e6, pages: 1e6, notes: 1e6, streak: 1e6 }; // granted on the admin page
   const [row] = await query<Progress>(
     `WITH s AS (
        SELECT s.note, s.created_at::date AS day,
@@ -24,11 +30,11 @@ export async function shelfProgress(userId: number): Promise<Progress> {
   return row;
 }
 
-export type Shelf = { style: ShelfStyle; progress: Progress; special: boolean; fresh: string[]; photo: string | null };
+export type Shelf = { style: ShelfStyle; progress: Progress; special: boolean; gift: boolean; fresh: string[]; photo: string | null };
 
 export async function savedStyle(reader: Reader): Promise<ShelfStyle> {
   const [row] = await query<{ shelf_style: unknown }>(`SELECT shelf_style FROM users WHERE id = $1`, [reader.id]);
-  return cleanStyle(row?.shelf_style, isSpecialReader(reader));
+  return dressed(reader, row?.shelf_style);
 }
 
 export async function getShelf(reader: Reader): Promise<Shelf> {
@@ -44,9 +50,10 @@ export async function getShelf(reader: Reader): Promise<Shelf> {
   // Things they've earned (or been given) but haven't looked at yet.
   const fresh = itemsFor(special).filter((i) => (i.need || i.special) && isUnlocked(i, progress, special) && !seen.has(i.id));
   return {
-    style: cleanStyle(row.shelf_style, special),
+    style: dressed(reader, row.shelf_style),
     progress,
     special,
+    gift: isNoteRecipient(reader),
     fresh: fresh.map((i) => i.id),
     photo: row.photo_at ? `/api/frame?v=${row.photo_at.getTime()}` : null,
   };
