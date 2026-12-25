@@ -125,6 +125,9 @@ INSERT INTO love_notes (message, show_install, created_at, seen_at)
 -- NULL = never asked, true/false = their answer to "can Claude read your notes?"
 ALTER TABLE users ADD COLUMN IF NOT EXISTS ai_consent BOOLEAN;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS apple_refresh_token TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS apple_client_id TEXT; -- which app the token above belongs to
+ALTER TABLE users ADD COLUMN IF NOT EXISTS apple_sub TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS users_apple_sub ON users(apple_sub);
 
 CREATE TABLE IF NOT EXISTS ai_usage (
   user_id  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

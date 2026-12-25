@@ -1,0 +1,12 @@
+node_modules
+.expo
+dist
+ios
+android
+.env*
+!.env.example
+expo-env.d.ts
+*.p8
+*.p12
+*.jks
+*.mobileprovision

@@ -3,7 +3,8 @@
 import { useRef, useState } from "react";
 import { tidyNote } from "@/app/ai-actions";
 import { useAi } from "./AiConsent";
-import { joinNote, useDictation } from "./useDictation";
+import { joinNote } from "@/lib/speech";
+import { useDictation } from "./useDictation";
 
 // Voice dictation where Claude tidies up what was just spoken (punctuation, misheard names), with an undo.
 export function useTidyDictation(bookId: number | undefined, value: string, onChange: (text: string) => void) {

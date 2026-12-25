@@ -24,6 +24,7 @@ Built with Next.js, Postgres and Google sign-in. Each Google account gets its ow
    | `AI_DAILY_TOTAL_LIMIT` | optional – Claude requests per day for everyone together (default 500) |
    | `SUPPORT_EMAIL` | contact address shown on the privacy page; needed before a public launch |
    | `BOOK_API_CONTACT` | optional – contact sent to Open Library with book searches |
+   | `APPLE_APP_ID` | the phone app's id; switches on Sign in with Apple in the phone app |
    | `APPLE_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | all four switch on Sign in with Apple |
 3. **Settings → Networking → Generate Domain**, port `8080`.
 4. **Google sign-in** – in Google Cloud Console → APIs & Services → Credentials → Create OAuth client ID

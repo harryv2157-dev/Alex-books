@@ -31,14 +31,21 @@ async function ownedBookId(bookId: number): Promise<{ userId: number; bookId: nu
   return { userId: reader.id, bookId };
 }
 
-export async function addBook(input: {
+export type NewBook = {
   title: string;
   author?: string;
   totalPages?: number | null;
   coverUrl?: string | null;
   photo?: string | null;
   want?: boolean;
-}) {
+};
+
+export async function addBook(input: NewBook) {
+  const id = await createBook(input);
+  redirect(input.want ? "/books?show=want" : `/books/${id}`);
+}
+
+export async function createBook(input: NewBook): Promise<number> {
   const reader = await requireReader();
   const title = clean(input.title, 300);
   if (!title) throw new Error("A book needs a title");
@@ -59,7 +66,7 @@ export async function addBook(input: {
     ],
   );
   revalidatePath("/");
-  redirect(input.want ? "/books?show=want" : `/books/${row.id}`);
+  return row.id;
 }
 
 export async function logSession(bookId: number, page: number, note: string, minutes: number | null = null) {
@@ -162,10 +169,14 @@ export async function startReading(bookId: number) {
 }
 
 export async function deleteBook(bookId: number) {
+  await removeBook(bookId);
+  redirect("/");
+}
+
+export async function removeBook(bookId: number) {
   await ownedBookId(bookId);
   await query(`DELETE FROM books WHERE id = $1`, [bookId]);
   revalidatePath("/");
-  redirect("/");
 }
 
 export async function synthesizeThoughts(bookId: number): Promise<ClaudeResult<null>> {
@@ -327,8 +338,8 @@ export async function setAiConsent(allowed: boolean) {
 // Removes the account and everything attached to it, for good.
 export async function deleteAccount() {
   const reader = await requireReader();
-  const [row] = await query<{ apple_refresh_token: string | null }>(`SELECT apple_refresh_token FROM users WHERE id = $1`, [reader.id]);
-  if (row?.apple_refresh_token) await revokeApple(row.apple_refresh_token).catch((err) => console.error("Apple revoke failed", err));
+  const [row] = await query<{ apple_refresh_token: string | null; apple_client_id: string | null }>(`SELECT apple_refresh_token, apple_client_id FROM users WHERE id = $1`, [reader.id]);
+  if (row?.apple_refresh_token) await revokeApple(row.apple_refresh_token, row.apple_client_id ?? undefined).catch((err) => console.error("Apple revoke failed", err));
   await query(`DELETE FROM users WHERE id = $1`, [reader.id]);
 }
 

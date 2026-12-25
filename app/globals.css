@@ -527,3 +527,4 @@ textarea { resize: vertical; line-height: 1.5; }
 .steps b { color: var(--accent); font-weight: 600; margin-right: 4px; }
 .steps .done span { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
 .earlier { gap: 8px; }
+.embed .shelf3d, .embed .shelf3d-loading { min-height: 100dvh; }
