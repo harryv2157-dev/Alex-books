@@ -124,13 +124,14 @@ export default function Shelf3D({
 
   useEffect(() => {
     const el = wrap.current!;
-    // Rebuild only on meaningful resizes (not the phone's address bar sliding in and out).
+    // Rebuild only on real changes in size, once they settle. The keyboard opening isn't one.
     let timer = 0;
     const read = () => {
+      if (/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? "")) return;
       const w = el.clientWidth;
       const tabs = document.querySelector<HTMLElement>(".tabbar")?.offsetHeight ?? 0;
-      const h = Math.round(window.innerHeight - tabs - (el.getBoundingClientRect().top + window.scrollY));
-      setSize((prev) => (Math.abs(prev.w - w) < 4 && Math.abs(prev.h - h) < 80 ? prev : { w, h }));
+      const h = Math.round(window.innerHeight - tabs - (el.getBoundingClientRect().top + document.body.scrollTop));
+      setSize((prev) => (Math.abs(prev.w - w) < 4 && Math.abs(prev.h - h) < 8 ? prev : { w, h }));
     };
     const measure = () => {
       clearTimeout(timer);
@@ -185,7 +186,7 @@ export default function Shelf3D({
     const baseW = width < 640 ? 0.66 : width < 1000 ? 1.0 : 1.35;
     const viewH = Math.max(420, size.h);
     const fitRows = Math.max(2, Math.round(viewH / (width / (baseW + 0.06)) / PITCH));
-    const innerW = THREE.MathUtils.clamp((width * (fitRows * PITCH + 0.05)) / viewH - 0.06, baseW * 0.75, baseW * 1.35);
+    const innerW = THREE.MathUtils.clamp((width * (fitRows * PITCH + FOOT + 0.05)) / viewH - 0.06, baseW * 0.75, baseW * 1.35);
     const viewW = innerW + 0.06;
     const pxPerM = width / viewW;
     const extras = new Set(style.extras);

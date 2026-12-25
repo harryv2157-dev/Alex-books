@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import AiConsentProvider from "@/components/AiConsent";
+import ScrollKeeper from "@/components/ScrollKeeper";
 import { APP_NAME } from "@/lib/brand";
 
 export const metadata: Metadata = {
@@ -27,6 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body>
+        <ScrollKeeper />
         <AiConsentProvider>{children}</AiConsentProvider>
       </body>
     </html>
