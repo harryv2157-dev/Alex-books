@@ -59,8 +59,8 @@ export default function AiConsentProvider({ children }: { children: React.ReactN
           <div className="love-note" role="dialog" aria-modal="true" aria-labelledby="ai-ask">
             <h2 id="ai-ask">Can Claude read your notes?</h2>
             <p>
-              Tidying voice notes, recaps, book picks and your reader profile are written by Claude, an AI made by
-              Anthropic. To do it, the notes, reviews, ratings and book titles involved are sent to Anthropic.
+              Tidying voice notes, recaps, book picks, your reader profile and practice ideas are written by Claude, an AI made
+              by Anthropic. To do it, the notes, reviews, highlights, ratings and book titles involved are sent to Anthropic.
             </p>
             <p>Everything else works without it, and you can change your mind in Account whenever you like.</p>
             <button ref={allow} className="btn btn-primary" disabled={saving} onClick={() => settle(true)}>

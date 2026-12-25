@@ -20,6 +20,16 @@ type Identity = {
 // Finds or creates the reader behind a verified sign-in and returns their id.
 export async function saveReader(who: Identity): Promise<number> {
   const token = who.appleToken ?? null;
+  // Apple's own id outlives an email change, so it wins over the address.
+  if (who.appleSub) {
+    const [known] = await query<{ id: number }>(
+      `UPDATE users SET apple_refresh_token = COALESCE($2, apple_refresh_token),
+         apple_client_id = CASE WHEN $2::text IS NULL THEN apple_client_id ELSE $3 END
+       WHERE apple_sub = $1 RETURNING id`,
+      [who.appleSub, token, who.appleClientId ?? null],
+    );
+    if (known) return known.id;
+  }
   const [row] = await query<{ id: number }>(
     `INSERT INTO users (email, name, image, apple_sub, apple_refresh_token, apple_client_id) VALUES ($1, $2, $3, $4, $5, $6)
      ON CONFLICT (email) DO UPDATE SET name = COALESCE(EXCLUDED.name, users.name),

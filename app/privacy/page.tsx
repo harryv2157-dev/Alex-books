@@ -17,6 +17,7 @@ export default function PrivacyPage() {
       <ul>
         <li>Your name and email, and your profile picture if you use Google, so you can sign in.</li>
         <li>The books you add or import, cover photos, pages and reading times, notes, highlights, ratings and reviews.</li>
+        <li>The skills you practise, how each try felt, and anything you note about it.</li>
         <li>What Claude writes for you, such as recaps and your reader profile, and a daily count of how often you use it.</li>
       </ul>
       <h2>Who can see it</h2>
@@ -33,8 +34,8 @@ export default function PrivacyPage() {
       <ul>
         <li>When you finish speaking a note, its text and the book&rsquo;s title are sent so it can be tidied. This happens by itself.</li>
         <li>
-          When you ask for a recap, a summary, book picks, your year, your reader profile, or an answer from your journal, the
-          notes, reviews, highlights, ratings and titles it needs are sent.
+          When you ask for a recap, a summary, book picks, your year, your reader profile, skills to practise, or an answer from your
+          journal, the notes, reviews, highlights, ratings, practice notes and titles it needs are sent.
         </li>
       </ul>
       <p>Your name, email and photos are never sent to Anthropic.</p>
@@ -48,7 +49,7 @@ export default function PrivacyPage() {
       <h2>Your choices</h2>
       <p>
         In <Link href="/account">Account</Link> you can download everything you&rsquo;ve put in, switch Claude off, or delete your
-        account. Deleting removes your books, photos, notes and reviews from the app straight away.
+        account. Deleting removes your books, photos, notes, reviews and skills from the app straight away.
       </p>
       {contact ? (
         <p>

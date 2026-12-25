@@ -65,6 +65,9 @@ export default function HeaderMenu({
               Edit your note
             </Link>
           ) : null}
+          <Link role="menuitem" className="menu-item" href="/practice" onClick={() => setOpen(false)}>
+            Practice
+          </Link>
           <Link role="menuitem" className="menu-item" href="/account" onClick={() => setOpen(false)}>
             Account
           </Link>

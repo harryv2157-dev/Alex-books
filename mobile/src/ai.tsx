@@ -61,8 +61,8 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
           <Card style={{ backgroundColor: color.raised }}>
             <T kind="heading">Can Claude read your notes?</T>
             <T>
-              Tidying voice notes, recaps, book picks and your reader profile are written by Claude, an AI made by Anthropic. To do it, the notes, reviews,
-              ratings and book titles involved are sent to Anthropic.
+              Tidying voice notes, recaps, book picks, your reader profile and practice ideas are written by Claude, an AI made by Anthropic. To do it, the
+              notes, reviews, highlights, ratings and book titles involved are sent to Anthropic.
             </T>
             <T kind="muted">Everything else works without it, and you can change your mind in Account whenever you like.</T>
             <Button label="Yes, that’s fine" tone="primary" busy={saving} onPress={() => settle(true)} />

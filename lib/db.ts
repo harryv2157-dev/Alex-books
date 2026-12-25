@@ -175,6 +175,36 @@ CREATE TABLE IF NOT EXISTS thread_steps_done (
   done_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, step)
 );
+
+-- Practice: skills grown out of books, each with a short path of steps to try in real life.
+CREATE TABLE IF NOT EXISTS skills (
+  id          SERIAL PRIMARY KEY,
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  book_id     INTEGER REFERENCES books(id) ON DELETE SET NULL,
+  source      TEXT, -- the book's title, kept even if the book is removed
+  name        TEXT NOT NULL,
+  why         TEXT,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS skills_user ON skills(user_id);
+CREATE TABLE IF NOT EXISTS skill_steps (
+  id        SERIAL PRIMARY KEY,
+  skill_id  INTEGER NOT NULL REFERENCES skills(id) ON DELETE CASCADE,
+  position  INTEGER NOT NULL,
+  title     TEXT NOT NULL,
+  how       TEXT NOT NULL,
+  sign      TEXT,
+  minutes   INTEGER,
+  UNIQUE (skill_id, position)
+);
+CREATE TABLE IF NOT EXISTS practices (
+  id          SERIAL PRIMARY KEY,
+  step_id     INTEGER NOT NULL REFERENCES skill_steps(id) ON DELETE CASCADE,
+  felt        INTEGER NOT NULL CHECK (felt BETWEEN 1 AND 3),
+  note        TEXT,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS practices_step ON practices(step_id, created_at);
 `;
 
 function ready(): Promise<void> {

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireReader } from "@/lib/auth";
 import { getBook, listHighlights, listSessions } from "@/lib/books";
@@ -68,6 +69,9 @@ export default async function BookPage({ params }: { params: Promise<{ id: strin
               <h2>Your review</h2>
               <FinishBook bookId={book.id} rating={book.rating} review={book.review} finished />
             </section>
+            <Link href={`/practice/new?book=${book.id}`} className="btn">
+              Practise something from this book
+            </Link>
           </>
         ) : (
           <>

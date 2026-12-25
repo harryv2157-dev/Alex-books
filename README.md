@@ -33,9 +33,18 @@ Built with Next.js, Postgres and Google sign-in. Each Google account gets its ow
 
 Tables are created automatically on first run.
 
+## Practice
+
+App two, at `/practice`. It shares accounts and books with the library and turns a book into a skill: a few small steps to
+try in real life. The rules for when steps open, repeat and take root are in `lib/practice.ts`.
+
+## Phone app
+
+See `mobile/README.md`.
+
 ## Tests
 
-`npm test` checks the Goodreads, StoryGraph and Kindle importers.
+`npm test` checks the importers and the Practice rules.
 
 ## Local development
 

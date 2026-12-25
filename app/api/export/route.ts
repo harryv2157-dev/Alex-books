@@ -1,5 +1,6 @@
 import { currentReader } from "@/lib/auth";
 import { query } from "@/lib/db";
+import { listSkills } from "@/lib/skills";
 
 // Everything a reader has put in, as one file they can keep.
 export async function GET() {
@@ -20,7 +21,8 @@ export async function GET() {
   const [profile] = await query(`SELECT profile, created_at FROM reader_profiles WHERE user_id = $1`, [reader.id]);
   const steps = await query(`SELECT thread, step, done_at FROM thread_steps_done WHERE user_id = $1 ORDER BY done_at`, [reader.id]);
   const years = await query(`SELECT year, story, highlights FROM year_reviews WHERE user_id = $1 ORDER BY year`, [reader.id]);
-  const body = { name: reader.name, email: reader.email, exported_at: new Date(), books, reader_profile: profile ?? null, steps_done: steps, years };
+  const skills = await listSkills(reader.id);
+  const body = { name: reader.name, email: reader.email, exported_at: new Date(), books, reader_profile: profile ?? null, steps_done: steps, years, skills };
   return new Response(JSON.stringify(body, null, 2), {
     headers: {
       "Content-Type": "application/json",

@@ -1,0 +1,67 @@
+/* Practice borrows the library's building blocks and repaints them: morning light instead of lamplight. */
+.practice {
+  --bg: #f2f5ea; --bg-2: #f8faf2; --card: #fff; --line: #d3dcc4; --text: #1d2b21; --muted: #56675a;
+  --accent: #2c6541; --accent-ink: #fff; --danger: #a33a28; --leaf: #5f9a4a; --leaf-pale: #cfe3a8;
+  min-height: 100dvh; background: var(--bg); color: var(--text);
+}
+.practice .p-head { display: flex; justify-content: space-between; align-items: center; max-width: 640px; margin: 0 auto; padding: 14px 16px; }
+.practice .p-head a:last-child { color: var(--muted); font-size: 0.95rem; }
+.practice .page { padding-top: 12px; gap: 24px; }
+.practice .btn:hover { background: #e8eedb; }
+.practice .btn-primary:hover { background: #23533a; }
+.practice .card { box-shadow: none; }
+.practice .card h2 { font-size: 1.35rem; margin: 0; }
+.practice .btn { align-self: flex-start; }
+.p-intro { display: flex; flex-direction: column; gap: 18px; align-items: flex-start; padding: 12vh 0; }
+.p-intro h1 { font-size: clamp(2rem, 9vw, 2.9rem); line-height: 1.12; text-wrap: balance; }
+.p-intro p { font-size: 1.1rem; max-width: 34em; }
+
+/* The tree */
+.tree-title { font-size: 1.5rem; margin: 0; }
+.tree { position: relative; width: 100%; max-width: 480px; margin: 0 auto; }
+.tree svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.trunk { fill: none; stroke: #7b5f43; stroke-width: 9; stroke-linecap: round; }
+.branch { fill: none; stroke: #7b5f43; stroke-width: 4; stroke-linecap: round; }
+.leaf { stroke: var(--leaf); stroke-width: 1.6; fill: var(--bg); }
+.leaf.locked { stroke: #b4c3a0; stroke-dasharray: 2 2.5; }
+.leaf.growing { fill: var(--leaf-pale); }
+.leaf.rooted { fill: var(--leaf); }
+.tree-label { position: absolute; width: 42%; display: flex; flex-direction: column; text-decoration: none; line-height: 1.25; font-size: 0.95rem; padding: 4px 0; }
+.tree-label.left { left: 0; }
+.tree-label.right { right: 0; text-align: right; }
+.tree-label strong { font-weight: 600; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.tree-label span { color: var(--muted); font-size: 0.82rem; }
+.tree-key { list-style: none; display: flex; gap: 16px; justify-content: center; margin: 14px 0 0; padding: 0; color: var(--muted); font-size: 0.85rem; flex-wrap: wrap; }
+.tree-key li { display: flex; gap: 6px; align-items: center; }
+.tree-key i { width: 14px; height: 10px; border-radius: 0 80% 0 80%; border: 1.5px solid var(--leaf); }
+.tree-key .growing { background: var(--leaf-pale); }
+.tree-key .rooted { background: var(--leaf); }
+
+/* Logging a try */
+.tried fieldset { border: 0; margin: 0; padding: 0; }
+.tried legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
+.felt { display: flex; gap: 8px; flex-wrap: wrap; }
+.felt label { position: relative; padding: 11px 16px; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; background: var(--bg-2); }
+.felt label.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.felt label:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.felt input { position: absolute; opacity: 0; width: 1px; height: 1px; padding: 0; }
+
+/* A skill's path */
+.path { list-style: none; margin: 0; padding: 0; }
+.path > li { position: relative; padding: 0 0 30px 34px; display: flex; flex-direction: column; gap: 10px; }
+.path > li::before { content: ""; position: absolute; left: 0; top: 6px; width: 18px; height: 18px; border-radius: 0 80% 0 80%; border: 2px solid var(--leaf); background: var(--bg); z-index: 1; }
+.path > li:not(:last-child)::after { content: ""; position: absolute; left: 8px; top: 24px; bottom: -6px; width: 3px; background: var(--line); }
+.path > li.growing::before { background: var(--leaf-pale); }
+.path > li.rooted::before { background: var(--leaf); }
+.path > li.locked::before { border-color: #b4c3a0; border-style: dashed; }
+.path h2 { font-size: 1.3rem; margin: 0; }
+.path .locked h2 { color: var(--muted); }
+.path .sign { background: #e6eed6; border-radius: 10px; padding: 10px 14px; }
+.path summary { cursor: pointer; color: var(--muted); }
+.tries { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.tries .small { color: var(--muted); }
+.p-books { list-style: none; margin: 0; padding: 0; }
+.p-books li { border-top: 1px solid var(--line); }
+.p-books li:first-child { border-top: 0; }
+.p-books button { width: 100%; display: flex; flex-direction: column; text-align: left; padding: 13px 0; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; }
+.p-preview { margin: 0; padding-left: 1.3em; color: var(--muted); }
